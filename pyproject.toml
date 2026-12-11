@@ -46,3 +46,7 @@ requires = ["certifi"]
 
 [tool.briefcase.app.drugmuleapp.android]
 requires = ["toga-android"]
+base_theme = "Theme.MaterialComponents.Light.DarkActionBar"
+build_gradle_dependencies = [
+    "com.google.android.material:material:1.12.0",
+]
