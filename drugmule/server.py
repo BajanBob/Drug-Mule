@@ -3,6 +3,8 @@ Windows program, inside the Android app and on a Linux server."""
 from __future__ import annotations
 
 import json
+import os
+import socket
 import threading
 import webbrowser
 from http import HTTPStatus
@@ -242,10 +244,37 @@ def make_handler(app: App):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    """On Windows, SO_REUSEADDR lets a second program bind a port that is
+    already in use, so a new DrugMule could start "on" 8765 while an old copy
+    kept answering the browser. Use exclusive binding there instead."""
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def bind(host: str, port: int, handler, tries: int = 20) -> Server:
+    """Bind `port`, or the next free one if another program holds it."""
+    last = None
+    for p in ([port + i for i in range(tries)] if port else [0]):
+        try:
+            return Server((host, p), handler)
+        except OSError as e:
+            last = e
+    raise last
+
+
 def serve(db_path: Path = DB_PATH, host: str = "127.0.0.1", port: int = 8765,
           open_browser: bool = False, edition: str = "full", allow_remote_update=False):
     app = App(db_path, edition)
-    httpd = ThreadingHTTPServer((host, port), make_handler(app))
+    httpd = bind(host, port, make_handler(app))
+    if httpd.server_port != port:
+        print(f"Port {port} is in use (is another DrugMule already open?); "
+              f"using port {httpd.server_port} instead.")
     httpd.allow_remote_update = allow_remote_update
     url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{httpd.server_port}/"
     print(f"DrugMule {VERSION} running at {url}  (Ctrl+C to stop)")
@@ -263,6 +292,6 @@ def serve(db_path: Path = DB_PATH, host: str = "127.0.0.1", port: int = 8765,
 def start_background(db_path: Path, port: int = 0, edition: str = "lite"):
     """Used by the Android app: start on a free port and return the URL."""
     app = App(db_path, edition)
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
+    httpd = bind("127.0.0.1", port, make_handler(app))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{httpd.server_port}/", app

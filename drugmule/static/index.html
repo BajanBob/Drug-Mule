@@ -70,6 +70,8 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28p
 .pill i{width:8px;height:8px;border-radius:50%;background:#7ef0c0;box-shadow:0 0 0 3px rgba(126,240,192,.25)}
 #updbtn{background:#fff;color:#0b3a8f;border:0;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #updbtn:hover{transform:translateY(-1px)}
+#loadbtn{background:transparent;color:var(--hdr-ink);border:1.5px solid var(--hdr-pill-line);padding:7px 13px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+html[data-face="clinic"] #loadbtn{border-color:var(--line)}
 #updmsg{font-size:13px;color:var(--hdr-ink);opacity:.9}
 main{max-width:1000px;margin:-58px auto 0;padding:0 16px 60px;position:relative;z-index:1}
 nav{display:flex;gap:4px;margin-bottom:16px;padding:5px;background:var(--card);border-radius:999px;box-shadow:var(--shadow);width:max-content;max-width:100%;overflow-x:auto}
@@ -179,6 +181,7 @@ footer a{color:var(--blue);cursor:pointer}
       <span class="pill"><i></i><span id="asof">Loading…</span></span>
       <div class="progress hidden" id="prog"><i></i></div><span id="updmsg"></span>
       <button id="updbtn">Update database</button>
+      <button id="loadbtn" title="Install a drugmule.db.gz file you already downloaded">Load file…</button>
       <input type="file" id="dbfile" accept=".gz,.db,application/gzip" hidden>
     </div>
   </div>
@@ -215,7 +218,7 @@ footer a{color:var(--blue);cursor:pointer}
 
   <section id="tab-sources" class="hidden"><div id="srcout"></div></section>
 </main>
-<footer id="disc">For healthcare professionals. DrugMule is a quick reference built from public regulatory data by exact text matching. It is not medical advice, not a complete interaction database, and does not replace professional judgement or a full reference such as Stockley's, the BNF or local product labelling. Finding nothing does not mean a combination is safe. Not for emergencies. <a id="termslink">Disclaimer and terms of use</a></footer>
+<footer id="disc">For healthcare professionals. DrugMule is a quick reference built from public regulatory data by exact text matching. It is not medical advice, not a complete interaction database, and does not replace professional judgement or a full reference such as Stockley's, the BNF or local product labelling. Finding nothing does not mean a combination is safe. Not for emergencies. <a id="termslink">Disclaimer and terms of use</a> · <span id="appver"></span></footer>
 
 <div class="modal hidden" id="terms" role="dialog" aria-modal="true" aria-labelledby="termstitle">
   <div class="sheet">
@@ -352,6 +355,7 @@ async function loadSources(){const r=await api("/api/meta");
 
 let HAVE_DB=false;
 async function meta(){const r=await api("/api/meta");HAVE_DB=!!r.db;
+  if(r.version)$("#appver").textContent="DrugMule "+r.version;
   $("#asof").textContent=r.db?`Data ${r.meta.built_at.slice(0,10)} · weekly`:"No database yet";
   $("#warnings").innerHTML=(r.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join("");
   return r;}
@@ -363,13 +367,14 @@ function dbCard(s){
   const text=s.message||(HAVE_DB?"":"DrugMule downloads its database once (about 170 MB), then works offline. Press Download now, or load a database file you already have.");
   box.innerHTML=`<div class="card dbcard ${s.error?"err":""}"><div class="grow"><h3>${esc(title)}</h3>
     <div class="meta">${esc(text)}</div>${s.running?`<div class="bigbar"><i style="width:${s.progress||0}%"></i></div>`:""}</div>
-    ${s.running?"":`<div class="row"><button class="go" data-act="dl">${s.error?"Try again":"Download now"}</button><button class="ghost" data-act="file">Load database file…</button></div>`}
+    <div class="row">${s.running?"":`<button class="go" data-act="dl">${s.error?"Try again":"Download now"}</button>`}<button class="ghost" data-act="file">Load database file…</button></div>
     ${s.error&&!s.running?`<div class="meta" style="flex-basis:100%">If the download keeps failing: <a href="https://github.com/BajanBob/Drug-Mule/releases/download/data-latest/drugmule.db.gz" target="_blank" rel="noopener">download drugmule.db.gz in your browser</a> (about 170 MB), then press <b>Load database file…</b> and choose it. Details are saved in drugmule.log in your .drugmule folder.</div>`:""}</div>`;
   box.querySelectorAll("[data-act=dl]").forEach(b=>b.onclick=startUpdate);
   box.querySelectorAll("[data-act=file]").forEach(b=>b.onclick=()=>$("#dbfile").click());
 }
 async function startUpdate(){await api("/api/update",{method:"POST"});poll()}
 $("#updbtn").onclick=startUpdate;
+$("#loadbtn").onclick=()=>$("#dbfile").click();
 async function poll(){const s=await api("/api/update");$("#updmsg").textContent=s.running?"":(s.message||"");
   $("#prog").classList.toggle("hidden",!s.running);$("#prog i").style.width=(s.progress||0)+"%";
   dbCard(s);

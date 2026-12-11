@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 APP_NAME = "DrugMule"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 USER_AGENT = os.getenv(
     "DRUGMULE_USER_AGENT",
     f"{APP_NAME}/{VERSION} (open drug-interaction index; +https://github.com/BajanBob/Drug-Mule)",

@@ -372,3 +372,13 @@ def test_disclaimer_is_shipped_and_identical():
         assert must.lower() in a.lower()
     page = (root / "drugmule" / "static" / "index.html").read_text(encoding="utf-8")
     assert 'TERMS_VERSION="1.0"' in page and "Version 1.0" in a
+
+
+def test_second_copy_takes_another_port(built):
+    from drugmule.server import App, bind, make_handler
+    h = make_handler(App(built[0], auto_update=False))
+    first = bind("127.0.0.1", 0, h)
+    port = first.server_port
+    second = bind("127.0.0.1", port, h)
+    assert second.server_port != port
+    first.server_close(); second.server_close()

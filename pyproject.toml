@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drugmule"
-version = "0.1.0"
+version = "0.2.0"
 description = "Searchable, weekly-updated, verified drug-interaction index built from open FDA, MHRA, EMA, NHS and PubMed data"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -32,7 +32,7 @@ testpaths = ["tests"]
 [tool.briefcase]
 project_name = "DrugMule"
 bundle = "com.kyn"
-version = "0.1.0"
+version = "0.2.0"
 url = "https://github.com/BajanBob/Drug-Mule"
 authors = [{name = "KYN"}]
 license = "LicenseRef-Proprietary"
