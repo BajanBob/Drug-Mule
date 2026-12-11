@@ -364,11 +364,11 @@ def test_first_run_downloads_automatically(built, tmp_path, monkeypatch):
 def test_disclaimer_is_shipped_and_identical():
     from pathlib import Path as _P
     root = _P(__file__).parent.parent
-    a = (root / "DISCLAIMER.md").read_text()
-    b = (root / "drugmule" / "static" / "disclaimer.md").read_text()
+    a = (root / "DISCLAIMER.md").read_text(encoding="utf-8")
+    b = (root / "drugmule" / "static" / "disclaimer.md").read_text(encoding="utf-8")
     assert a == b, "DISCLAIMER.md and drugmule/static/disclaimer.md must match"
     for must in ("Not medical advice", "does not mean safe", "Not for emergencies",
                  "No warranty", "Limitation of liability", "healthcare professionals"):
         assert must.lower() in a.lower()
-    page = (root / "drugmule" / "static" / "index.html").read_text()
+    page = (root / "drugmule" / "static" / "index.html").read_text(encoding="utf-8")
     assert 'TERMS_VERSION="1.0"' in page and "Version 1.0" in a
