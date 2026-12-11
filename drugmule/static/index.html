@@ -5,57 +5,118 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DrugMule</title>
 <style>
-:root{--ink:#14213d;--muted:#5b6478;--line:#dfe3ea;--bg:#f6f7f9;--card:#fff;--accent:#0f766e;
---red:#b42318;--redbg:#fef3f2;--amber:#b54708;--amberbg:#fffaeb;--blue:#175cd3;--bluebg:#eff8ff;
---green:#067647;--greenbg:#ecfdf3;--grey:#475467;--greybg:#f2f4f7}
-@media (prefers-color-scheme:dark){:root{--ink:#e6e9ef;--muted:#9aa3b5;--line:#2c3342;--bg:#11151c;--card:#181d27;
---redbg:#3b1414;--amberbg:#3a2a10;--bluebg:#102542;--greenbg:#0f2e20;--greybg:#232a36;--red:#ff8a80;--amber:#ffb86b;--blue:#8ab4ff;--green:#6ee7a8;--grey:#c2c8d4}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
-.brand{font-weight:800;font-size:20px;letter-spacing:-.3px}.brand span{color:var(--accent)}
-.asof{color:var(--muted);font-size:13px}
-main{max-width:980px;margin:0 auto;padding:18px 16px 60px}
-nav{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
-nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit}
-nav button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input[type=text]{flex:1;min-width:200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-button.go{background:var(--accent);color:#fff;border:0;padding:10px 18px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{background:var(--greybg);border-radius:999px;padding:4px 10px;font-size:14px}
-.chip b{cursor:pointer;margin-left:6px;color:var(--muted)}
-.sugg{position:relative}.sugg ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);max-height:280px;overflow:auto}
-.sugg li{padding:6px 10px;cursor:pointer;border-radius:6px}.sugg li:hover,.sugg li.sel{background:var(--greybg)}
+/* DrugMule faceplate: green, white and blue. Red and amber are reserved for safety signals. */
+:root{
+  --blue:#1655c9;--blue-deep:#0b3a8f;--blue-soft:#e8f0fe;--green:#0a9b6b;--green-deep:#067a54;--green-soft:#e3f7ef;
+  --ink:#0f2440;--muted:#5d6b82;--line:#e2e8f2;--bg:#f4f8fc;--card:#ffffff;
+  --red:#c0262d;--redbg:#fdecec;--amber:#b4600b;--amberbg:#fff5e6;--grey:#4a5568;--greybg:#eef2f7;
+  --shadow:0 1px 2px rgba(15,36,64,.06),0 8px 24px rgba(15,36,64,.07);--radius:16px;
+  --brand-blue-deep:#0b3a8f;--brand-blue:#1655c9;--brand-green:#0a9b6b;--brand-green-deep:#067a54}
+@media (prefers-color-scheme:dark){:root{
+  --blue:#7fb0ff;--blue-deep:#0a2a63;--blue-soft:#13284b;--green:#4fd6a3;--green-deep:#0c5a40;--green-soft:#0f3328;
+  --ink:#e8eef8;--muted:#9aa9c0;--line:#22324d;--bg:#0b1526;--card:#111f36;
+  --red:#ff8c8c;--redbg:#3a1518;--amber:#ffbf6b;--amberbg:#38260d;--grey:#c3cddd;--greybg:#1a2943;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);
+  --brand-blue-deep:#08255c;--brand-blue:#123f99;--brand-green:#08805a;--brand-green-deep:#066347}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 "Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+header{position:relative;color:#fff;padding:22px 24px 74px;
+  background:radial-gradient(1200px 300px at 85% -40%,rgba(255,255,255,.18),transparent 60%),linear-gradient(120deg,var(--brand-blue-deep) 0%,var(--brand-blue) 45%,var(--brand-green) 100%)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;background:var(--bg);border-radius:28px 28px 0 0}
+.bar{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:42px;height:42px;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+.brand{font-weight:800;font-size:24px;letter-spacing:-.5px;line-height:1.1}.brand span{color:#b9f5dc}
+.tag{font-size:13px;opacity:.85}
+.asof{font-size:13px;opacity:.9}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:5px 12px;border-radius:999px;font-size:13px;backdrop-filter:blur(6px)}
+.pill i{width:8px;height:8px;border-radius:50%;background:#7ef0c0;box-shadow:0 0 0 3px rgba(126,240,192,.25)}
+#updbtn{background:#fff;color:#0b3a8f;border:0;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#updbtn:hover{transform:translateY(-1px)}
+#updmsg{font-size:13px;color:#fff;opacity:.9}
+main{max-width:1000px;margin:-58px auto 0;padding:0 16px 60px;position:relative;z-index:1}
+nav{display:flex;gap:4px;margin-bottom:16px;padding:5px;background:var(--card);border-radius:999px;box-shadow:var(--shadow);width:max-content;max-width:100%;overflow-x:auto}
+nav button{border:0;background:transparent;color:var(--muted);padding:9px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap}
+nav button:hover{color:var(--blue)}
+nav button.on{background:linear-gradient(120deg,var(--brand-blue),var(--brand-green));color:#fff;box-shadow:0 4px 12px rgba(22,85,201,.25)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text]{flex:1;min-width:200px;font:inherit;padding:13px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft);background:var(--card)}
+button.go{background:linear-gradient(120deg,var(--brand-green),var(--brand-green-deep));color:#fff;border:0;padding:13px 22px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(10,155,107,.28);transition:transform .1s}
+button.go:hover{transform:translateY(-1px)}
+button.ghost{background:var(--blue-soft);border:0;color:var(--blue);padding:6px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--blue-soft);color:var(--blue-deep);border-radius:999px;padding:5px 8px 5px 13px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+@media (prefers-color-scheme:dark){.chip{color:var(--blue)}}
+.chip b{cursor:pointer;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--blue);font-weight:700}
+.chip b:hover{background:rgba(22,85,201,.12)}
+.chip a{color:inherit;text-decoration:none}
+.sugg{position:relative}.sugg ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:6px 0 0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);max-height:300px;overflow:auto}
+.sugg li{padding:8px 12px;cursor:pointer;border-radius:8px}.sugg li:hover,.sugg li.sel{background:var(--green-soft)}
 .sugg small{color:var(--muted)}
-.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;padding:3px 9px;border-radius:6px;text-transform:uppercase}
+.badge{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.5px;padding:4px 10px;border-radius:999px;text-transform:uppercase}
 .s-contraindicated,.s-avoid{background:var(--redbg);color:var(--red)}.s-adjust{background:var(--amberbg);color:var(--amber)}
-.s-monitor,.s-caution{background:var(--bluebg);color:var(--blue)}.s-mentioned,.s-none{background:var(--greybg);color:var(--grey)}
-.v{font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px}
-.v-cross-referenced{background:var(--greenbg);color:var(--green)}.v-single-source{background:var(--amberbg);color:var(--amber)}
-.v-inferred,.v-unconfirmed{background:var(--bluebg);color:var(--blue)}.v-none-found{background:var(--greybg);color:var(--grey)}
-h3{margin:0;font-size:17px}.pairhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.summary{color:var(--muted);margin:4px 0 10px}
-ul.checks{list-style:none;padding:0;margin:6px 0 12px}ul.checks li:before{content:"✓ ";color:var(--green);font-weight:700}
-.finding{border-top:1px solid var(--line);padding:12px 0}
-blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0}
-.meta{font-size:13px;color:var(--muted)}a{color:var(--blue)}
-.warn{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
-.err{background:var(--redbg);color:var(--red);border-radius:10px;padding:10px 14px;margin-bottom:12px}
-.ticks{font-size:12px;color:var(--muted)}.ticks span{margin-right:10px}
+.s-monitor,.s-caution{background:var(--blue-soft);color:var(--blue)}.s-mentioned,.s-none{background:var(--greybg);color:var(--grey)}
+.v{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.v-cross-referenced{background:var(--green-soft);color:var(--green-deep)}.v-single-source{background:var(--amberbg);color:var(--amber)}
+.v-inferred,.v-unconfirmed{background:var(--blue-soft);color:var(--blue)}.v-none-found{background:var(--greybg);color:var(--grey)}
+@media (prefers-color-scheme:dark){.v-cross-referenced{color:var(--green)}}
+h3{margin:0;font-size:18px;letter-spacing:-.2px}h4{margin:18px 0 6px;color:var(--blue-deep)}
+@media (prefers-color-scheme:dark){h4{color:var(--blue)}}
+.pairhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pair-card{border-top:4px solid var(--green)}
+.pair-card.sig-contraindicated,.pair-card.sig-avoid{border-top-color:var(--red)}
+.pair-card.sig-adjust{border-top-color:var(--amber)}
+.pair-card.sig-monitor,.pair-card.sig-caution{border-top-color:var(--blue)}
+.pair-card.sig-none,.pair-card.sig-mentioned{border-top-color:var(--line)}
+.summary{color:var(--muted);margin:4px 0 12px}
+ul.checks{list-style:none;padding:0;margin:6px 0 12px;display:flex;flex-wrap:wrap;gap:6px}
+ul.checks li{background:var(--green-soft);color:var(--green-deep);padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600}
+@media (prefers-color-scheme:dark){ul.checks li{color:var(--green)}}
+ul.checks li:before{content:"✓ ";font-weight:800}
+.finding{border-top:1px solid var(--line);padding:14px 0}
+blockquote{margin:10px 0;padding:12px 16px;border-left:4px solid var(--blue);background:linear-gradient(90deg,var(--blue-soft),transparent 85%);border-radius:0 12px 12px 0;font-size:14.5px}
+.meta{font-size:13px;color:var(--muted)}a{color:var(--blue);text-underline-offset:2px}
+.warn{background:var(--amberbg);color:var(--amber);border-radius:12px;padding:11px 15px;margin-bottom:12px;font-size:14px}
+.err{background:var(--redbg);color:var(--red);border-radius:12px;padding:11px 15px;margin-bottom:12px}
+.ticks{font-size:12px;color:var(--muted);margin:2px 0 4px}.ticks span{margin-right:12px;font-weight:600}
 .ok{color:var(--green)}.bad{color:var(--red)}
 details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:6px}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-footer{max-width:980px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
-.hidden{display:none}.progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;width:160px}.progress i{display:block;height:100%;background:var(--accent);width:0}
+table{width:100%;border-collapse:collapse;font-size:14px}th{color:var(--blue-deep);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
+@media (prefers-color-scheme:dark){th{color:var(--blue)}}
+td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+mark{background:var(--green-soft);color:inherit;padding:0 2px;border-radius:3px}
+footer{max-width:1000px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:12.5px;text-align:center}
+.hidden{display:none}.progress{height:6px;background:rgba(255,255,255,.3);border-radius:6px;overflow:hidden;width:140px}.progress i{display:block;height:100%;background:#fff;width:0}
+.hint{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
+.hint svg{flex:none;margin-top:2px}
+@media (max-width:600px){header{padding:18px 16px 70px}.brand{font-size:21px}.tag{display:none}main{padding:0 12px 50px}.card{padding:16px}}
 </style>
 </head>
 <body>
 <header>
-  <div><div class="brand">Drug<span>Mule</span></div><div class="asof" id="asof">Loading…</div></div>
-  <div class="row"><div class="progress hidden" id="prog"><i></i></div><span class="asof" id="updmsg"></span>
-    <button class="ghost" id="updbtn">Update database</button></div>
+  <div class="bar">
+    <div class="logo">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <g transform="rotate(-35 22 22)">
+          <rect x="3" y="13" width="38" height="18" rx="9" fill="#fff"/>
+          <path d="M12 15.5h10v13H12a6.5 6.5 0 0 1 0-13z" fill="#1655c9"/>
+          <path d="M22 15.5h10a6.5 6.5 0 0 1 0 13H22z" fill="#0a9b6b"/>
+        </g>
+        <circle cx="36" cy="36" r="9.5" fill="#fff"/>
+        <circle cx="36" cy="36" r="7.5" fill="#0a9b6b"/>
+        <path d="M32.3 36.2l2.6 2.6 4.9-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div><div class="brand">Drug<span>Mule</span></div><div class="tag">Verified drug interactions from open regulatory data</div></div>
+    </div>
+    <div class="hdr-right">
+      <span class="pill"><i></i><span id="asof">Loading…</span></span>
+      <div class="progress hidden" id="prog"><i></i></div><span id="updmsg"></span>
+      <button id="updbtn">Update database</button>
+    </div>
+  </div>
 </header>
 <main>
   <div id="warnings"></div>
@@ -71,7 +132,7 @@ footer{max-width:980px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font
       <div class="row sugg"><input type="text" id="drugin" placeholder="Add a medicine: generic, brand, UK or US name (e.g. paracetamol, Zocor)" autocomplete="off">
         <button class="go" id="checkbtn">Check</button><ul id="sl" class="hidden"></ul></div>
       <div class="chips" id="chips"></div>
-      <div class="meta" style="margin-top:8px">Add two or more medicines. Every pair is checked, and each finding is verified against its source before it is shown.</div>
+      <div class="meta hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--green)"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>Add two or more medicines. Every pair is checked, and each finding is verified against its source before it is shown.</span></div>
     </div>
     <div id="results"></div>
   </section>
@@ -143,7 +204,7 @@ $("#checkbtn").onclick=async()=>{
 };
 function pairCard(p){
   const s=p.signal||"none";
-  let h=`<div class="card"><div class="pairhead"><h3>${esc(p.pair[0])} + ${esc(p.pair[1])}</h3>
+  let h=`<div class="card pair-card sig-${s}"><div class="pairhead"><h3>${esc(p.pair[0])} + ${esc(p.pair[1])}</h3>
    <span class="badge s-${s}">${esc(SIG[p.signal]||"Nothing found")}</span>${p.verification!=="none-found"?`<span class="v v-${p.verification}">${esc(VER[p.verification])}</span>`:""}</div>
    <div class="summary">${esc(p.summary)}</div>`;
   if(p.corroboration.independent.length)h+=`<div class="meta">Cross-references:</div><ul class="checks">${p.corroboration.independent.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
@@ -201,7 +262,7 @@ async function loadSources(){const r=await api("/api/meta");
    <p class="meta">Database built ${esc(r.meta.built_at)} · app ${esc(r.version)}${r.meta.edition?` · ${esc(r.meta.edition)} edition`:""}</p></div>`;}
 
 async function meta(){const r=await api("/api/meta");
-  $("#asof").textContent=r.db?`Data built ${r.meta.built_at.slice(0,10)} · refreshed weekly`:"No database yet: press Update database";
+  $("#asof").textContent=r.db?`Data ${r.meta.built_at.slice(0,10)} · weekly`:"No database yet";
   $("#warnings").innerHTML=(r.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join("");}
 $("#updbtn").onclick=async()=>{await api("/api/update",{method:"POST"});poll()};
 async function poll(){const s=await api("/api/update");$("#updmsg").textContent=s.message||"";
