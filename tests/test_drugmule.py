@@ -164,3 +164,91 @@ def test_sources_report(built):
 def test_fulltext(conn):
     kinds = {r["kind"] for r in query.fulltext(conn, "rhabdomyolysis")}
     assert {"label", "notice", "literature"} <= kinds
+
+
+def test_section_number_after_bracket_starts_new_sentence():
+    s = sentences("clarithromycin is contraindicated with certain drugs [ See Contraindications.] "
+                  "7.5 Clopidogrel Omeprazole is an inhibitor of CYP2C19 enzyme.")
+    assert len(s) == 2 and s[1].startswith("7.5 Clopidogrel")
+
+
+def test_action_word_far_from_drugs_is_not_credited():
+    from drugmule.extract import signal_near
+    text = ("Clarithromycin is contraindicated for co-administration with certain drugs "
+            "as listed in the prescribing information for that product and its many "
+            "companion products and kits, which are described in great detail elsewhere "
+            "in labelling, together with dosing tables and other material, while separately "
+            "clopidogrel is affected because omeprazole is an inhibitor of CYP2C19.")
+    assert signal_near(text, ["clopidogrel", "omeprazole"]) == "mentioned"
+    assert signal_near("Avoid use of clopidogrel with omeprazole.",
+                       ["clopidogrel", "omeprazole"]) == "avoid"
+
+
+def test_fda_drug_row_table_layout(conn):
+    rows = set(conn.execute("SELECT name, enzyme, role, strength FROM cyp_table "
+                            "WHERE name IN ('carbamazepine','omeprazole')").fetchall())
+    rows = {tuple(r) for r in rows}
+    assert ("carbamazepine", "CYP3A", "inducer", "strong") in rows
+    assert ("carbamazepine", "CYP2C9", "inducer", "weak") in rows
+    assert ("omeprazole", "CYP2C19", "inhibitor", "moderate") in rows
+
+
+def test_abbreviations_do_not_split_sentences():
+    s = sentences("Avoid products containing St. John's wort. Use e.g. barrier methods.")
+    assert s[0] == "Avoid products containing St. John's wort."
+
+
+def test_nearest_action_word_wins_in_flattened_tables():
+    from drugmule.extract import signal_near
+    row = ("Itraconazole, ketoconazole, clarithromycin: Contraindicated with simvastatin. "
+           "Amiodarone: do not exceed 10 mg simvastatin. Grapefruit juice: Avoid grapefruit juice")
+    assert signal_near(row, ["grapefruit juice"]) == "avoid"
+
+
+def test_cross_references_are_not_advice():
+    q = ("The risk is increased with concomitant use of other serotonergic drugs "
+         "(including triptans, tramadol) and MAOIs [See Contraindications (4)].")
+    assert signal_of(q) == "caution"
+
+
+def test_verifier_matches_names_word_by_word():
+    from drugmule.verify import _contains
+    assert _contains("products containing St. John's wort.", "st john's wort")
+    assert not _contains("clarithromycin", "erythromycin")
+
+
+def test_long_sentences_are_cut_around_the_drug():
+    from drugmule.extract import window
+    q = "x" * 900 + " grapefruit juice " + "y" * 900
+    w = window(q, "grapefruit juice")
+    assert "grapefruit juice" in w and w.startswith("…") and w.endswith("…")
+
+
+def test_lab_values_are_not_drugs():
+    m = Matcher({"bilirubin", "febuxostat", "creatinine"})
+    assert m.find("Obtain total bilirubin and creatinine before febuxostat.") == \
+        {"febuxostat": "febuxostat"}
+
+
+def test_discontinue_alcohol_is_avoid():
+    assert signal_of("Discontinue consumption of alcohol during therapy.") == "avoid"
+
+
+def test_otc_drug_facts_headings_split():
+    s = sentences("Ask a doctor or pharmacist before use if you are taking the blood thinning "
+                  "drug warfarin When using this product do not use more than directed")
+    assert s[0].endswith("warfarin") and s[1].startswith("When using")
+
+
+def test_combination_label_findings_are_only_inferred(conn):
+    p = verify.verify_pair(conn, "acetaminophen", "clarithromycin")
+    assert p["findings"] and all(f["level"] == "inferred" for f in p["findings"])
+    assert any("combination-product" in w for f in p["findings"] for w in f["warnings"])
+    assert p["signal"] is None
+
+
+def test_otc_lead_in_carries_to_next_line():
+    s = sentences("Ask a doctor or pharmacist before use if you are\ntaking the blood thinning drug "
+                  "warfarin\nWhen using this product do not use more than directed")
+    assert s[0].startswith("Ask a doctor") and s[0].endswith("warfarin")
+    assert signal_of(s[0]) == "monitor"

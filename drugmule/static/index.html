@@ -31,7 +31,7 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink
 .sugg small{color:var(--muted)}
 .badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;padding:3px 9px;border-radius:6px;text-transform:uppercase}
 .s-contraindicated,.s-avoid{background:var(--redbg);color:var(--red)}.s-adjust{background:var(--amberbg);color:var(--amber)}
-.s-monitor{background:var(--bluebg);color:var(--blue)}.s-mentioned,.s-none{background:var(--greybg);color:var(--grey)}
+.s-monitor,.s-caution{background:var(--bluebg);color:var(--blue)}.s-mentioned,.s-none{background:var(--greybg);color:var(--grey)}
 .v{font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px}
 .v-cross-referenced{background:var(--greenbg);color:var(--green)}.v-single-source{background:var(--amberbg);color:var(--amber)}
 .v-inferred,.v-unconfirmed{background:var(--bluebg);color:var(--blue)}.v-none-found{background:var(--greybg);color:var(--grey)}
@@ -94,7 +94,7 @@ footer{max-width:980px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api=async(p,opt)=>{const r=await fetch(p,opt);return r.json()};
-const SIG={contraindicated:"Contraindicated",avoid:"Avoid",adjust:"Adjust dose",monitor:"Monitor",mentioned:"Mentioned"};
+const SIG={contraindicated:"Contraindicated",avoid:"Avoid",adjust:"Adjust dose",monitor:"Monitor",caution:"Caution",mentioned:"Mentioned"};
 const VER={"cross-referenced":"Verified · cross-referenced","single-source":"Verified · single source",
  "inferred":"Inferred · check it","unconfirmed":"Unconfirmed","none-found":"Nothing found"};
 let drugs=[];
@@ -153,14 +153,15 @@ function pairCard(p){
       <blockquote>${esc(f.quote)}</blockquote>
       ${f.mechanism?`<div class="meta">${esc(f.mechanism)} <a href="${esc(f.table_url)}" target="_blank" rel="noopener">FDA table</a></div>`:""}
       <div class="ticks"><span class="${f.checks.quote_in_source?"ok":"bad"}">● quote found in source${f.quote_checked!=="now"?" (checked "+esc(f.quote_checked)+")":""}</span><span class="${f.checks.names_in_quote?"ok":"bad"}">● names present</span><span class="${f.checks.label_belongs_to_drug?"ok":"bad"}">● label matches drug</span></div>
-      <div class="meta">Source: <a href="${esc(lab.url)}" target="_blank" rel="noopener">${esc(lab.title||"FDA label")}</a> · ${esc(lab.manufacturer||"")} · label date ${esc(fmtDate(lab.effective_date))}${f.labels.length>1?` · and ${f.labels.length-1} more label(s)`:""}
+      <div class="meta">Source: <a href="${esc(lab.url)}" target="_blank" rel="noopener">${esc(lab.title||"FDA label")}</a> · ${esc(lab.manufacturer||"")} · label date ${esc(fmtDate(lab.effective_date))}${f.label_count>1?` · same wording in ${f.label_count-1} more label(s)`:""}
        <button class="ghost" data-live="${esc(lab.set_id)}" data-quote="${esc(f.quote)}">Re-check against today's FDA label</button> <span></span></div>
       ${f.warnings.map(w=>`<div class="warn" style="margin-top:6px">${esc(w)}</div>`).join("")}</div>`});
+  if(p.findings_total>p.findings.length)h+=`<div class="finding meta">Showing the ${p.findings.length} strongest of ${p.findings_total} verified findings. All were checked; the rest repeat these points in other labels.</div>`;
   if(p.notices.length)h+=`<div class="finding"><b>Regulator safety notices naming both</b>${p.notices.map(n=>`<div class="meta">${esc(n.source)} · ${esc(n.published)} · <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a></div>`).join("")}</div>`;
   if(p.literature.length)h+=`<div class="finding"><b>Publications naming both</b>${p.literature.map(l=>`<div class="meta">${esc(l.pubdate)} · <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a> <i>${esc(l.journal)}</i></div>`).join("")}</div>`;
   const eu=Object.entries(p.eu_product_information).filter(([k,v])=>v.length);
   if(eu.length)h+=`<div class="finding meta">Cross-check the EU product information (SmPC section 4.5): ${eu.map(([k,v])=>v.map(e=>`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)} (${esc(k)})</a>`).join(", ")).join(" · ")}</div>`;
-  if(p.rejected.length)h+=`<details><summary>${p.rejected.length} candidate finding(s) failed verification and are not counted</summary>${p.rejected.map(f=>`<div class="meta">“${esc(f.quote)}”: ${esc(f.failures.join("; "))}</div>`).join("")}</details>`;
+  if(p.rejected_total)h+=`<details><summary>${p.rejected_total} candidate finding(s) failed verification and are not counted</summary>${p.rejected.map(f=>`<div class="meta">“${esc(f.quote)}”: ${esc(f.failures.join("; "))}</div>`).join("")}</details>`;
   return h+"</div>";
 }
 const fmtDate=d=>d&&d.length===8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`:(d||"");
@@ -174,7 +175,7 @@ async function lookup(){const q=$("#drugq").value.trim();if(!q)return;
   if(!r.resolved.known)return $("#drugout").innerHTML=`<div class="err">Not recognised.${r.resolved.candidates.length?" Did you mean: "+r.resolved.candidates.map(esc).join(", ")+"?":""}</div>`;
   let h=`<div class="card"><h3>${esc(r.name)}</h3>${r.resolved.via!=="exact"?`<div class="meta">Matched “${esc(r.resolved.input)}” by ${esc(r.resolved.via)}</div>`:""}`;
   if(r.cyp.length)h+=`<p class="meta">FDA enzyme/transporter roles: ${r.cyp.map(c=>`${esc(c.strength)} ${esc(c.enzyme)} ${esc(c.role)}`).join(", ")}</p>`;
-  h+=`<p><b>Named in label interaction text with ${r.interacts_with.length} medicine(s)</b>. Select them to check:</p><div class="chips">${r.interacts_with.map(i=>`<span class="chip"><span class="badge s-${["contraindicated","avoid","adjust","monitor","mentioned"][i.rank]}">${esc(["contraindicated","avoid","adjust","monitor","mentioned"][i.rank])}</span> <a href="#" data-pair="${esc(i.name)}">${esc(i.name)}</a></span>`).join("")}</div>`;
+  h+=`<p><b>Named in label interaction text with ${r.interacts_with.length} medicine(s)</b>. Select them to check:</p><div class="chips">${r.interacts_with.map(i=>`<span class="chip"><span class="badge s-${["contraindicated","avoid","adjust","monitor","caution","mentioned"][i.rank]}">${esc(["contraindicated","avoid","adjust","monitor","caution","mentioned"][i.rank])}</span> <a href="#" data-pair="${esc(i.name)}">${esc(i.name)}</a></span>`).join("")}</div>`;
   h+=`<h4>FDA labels</h4><table>${r.labels.map(l=>`<tr><td><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a></td><td>${esc(l.manufacturer)}</td><td>${esc(fmtDate(l.effective_date))}</td></tr>`).join("")}</table>`;
   if(r.ema.length)h+=`<h4>EU (EMA)</h4>${r.ema.map(e=>`<div class="meta"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a> · ${esc(e.status)} · ATC ${esc(e.atc)}</div>`).join("")}`;
   if(r.notices.length)h+=`<h4>Safety notices</h4>${r.notices.map(n=>`<div class="meta">${esc(n.source)} · ${esc(n.published)} · <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a></div>`).join("")}`;

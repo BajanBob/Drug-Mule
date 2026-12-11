@@ -41,15 +41,42 @@ def suggest(conn, prefix: str, limit: int = 12) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def _labels_for(conn, hashes: list[str], subject: str, section: str) -> list[dict]:
-    q = ",".join("?" * len(hashes))
-    rows = conn.execute(
-        f"""SELECT DISTINCT l.set_id, l.title, l.manufacturer, l.effective_date, ls.hash
-            FROM label_sections ls JOIN labels l ON l.set_id = ls.set_id
-            JOIN label_ingredients li ON li.set_id = ls.set_id
-            WHERE ls.hash IN ({q}) AND ls.section = ? AND li.name = ?
-            ORDER BY l.effective_date DESC""", (*hashes, section, subject)).fetchall()
-    return [{**dict(r), "url": DAILYMED + r["set_id"]} for r in rows]
+def _labels_bulk(conn, hashes: set[str], subjects: tuple[str, ...]) -> dict:
+    """All labels for many (hash, section, subject) keys in one query."""
+    out: dict[tuple, list] = {}
+    hashes = list(hashes)
+    for i in range(0, len(hashes), 800):
+        chunk = hashes[i:i + 800]
+        rows = conn.execute(
+            f"""SELECT DISTINCT ls.hash, ls.section, li.name AS subject, l.set_id, l.title,
+                       l.manufacturer, l.effective_date,
+                       (SELECT group_concat(x.name, ' + ') FROM label_ingredients x
+                        WHERE x.set_id = l.set_id) AS ingredients
+                FROM label_sections ls JOIN labels l ON l.set_id = ls.set_id
+                JOIN label_ingredients li ON li.set_id = ls.set_id
+                WHERE ls.hash IN ({','.join('?' * len(chunk))})
+                  AND li.name IN ({','.join('?' * len(subjects))})""",
+            (*chunk, *subjects)).fetchall()
+        for r in rows:
+            out.setdefault((r["hash"], r["section"], r["subject"]), []).append(
+                {"set_id": r["set_id"], "title": r["title"], "manufacturer": r["manufacturer"],
+                 "effective_date": r["effective_date"], "hash": r["hash"],
+                 "ingredients": r["ingredients"],
+                 "url": DAILYMED + r["set_id"]})
+    return out
+
+
+def _attach_labels(conn, findings: list[dict]) -> list[dict]:
+    if not findings:
+        return findings
+    subjects = tuple({f["subject"] for f in findings})
+    bulk = _labels_bulk(conn, {h for f in findings for h in f["hashes"]}, subjects)
+    for f in findings:
+        labs = {lab["set_id"]: lab for h in f["hashes"]
+                for lab in bulk.get((h, f["section"], f["subject"]), [])}
+        f["labels"] = sorted(labs.values(), key=lambda x: x["effective_date"] or "",
+                             reverse=True)
+    return findings
 
 
 def direct_findings(conn, a: str, b: str) -> list[dict]:
@@ -59,15 +86,11 @@ def direct_findings(conn, a: str, b: str) -> list[dict]:
            FROM mentions m JOIN snippets s ON s.id = m.snippet_id
            WHERE (m.subject=? AND m.object=?) OR (m.subject=? AND m.object=?)
            GROUP BY m.subject, m.object, m.section, m.snippet_id""", (a, b, b, a)).fetchall()
-    out = []
-    for r in rows:
-        hashes = r["hashes"].split(",")
-        out.append({
-            "type": "label", "source": "FDA drug label", "subject": r["subject"],
-            "object": r["object"], "section": r["section"], "signal": r["signal"],
-            "matched": r["matched"], "quote": r["snippet"], "hashes": hashes,
-            "labels": _labels_for(conn, hashes, r["subject"], r["section"])})
-    return out
+    return _attach_labels(conn, [{
+        "type": "label", "source": "FDA drug label", "subject": r["subject"],
+        "object": r["object"], "section": r["section"], "signal": r["signal"],
+        "matched": r["matched"], "quote": r["snippet"], "hashes": r["hashes"].split(",")}
+        for r in rows])
 
 
 def class_findings(conn, a: str, b: str) -> list[dict]:
@@ -96,9 +119,8 @@ def class_findings(conn, a: str, b: str) -> list[dict]:
                              f"{r['enzyme']} {r['role']}; the {subj} label refers to "
                              f"{r['label_strength'] if r['label_strength'] != 'any' else ''} "
                              f"{r['enzyme']} {r['role']}s.".replace("  ", " "),
-                "enzyme": r["enzyme"], "role": r["role"], "table_url": r["source_url"],
-                "labels": _labels_for(conn, hashes, subj, r["section"])})
-    return out
+                "enzyme": r["enzyme"], "role": r["role"], "table_url": r["source_url"]})
+    return _attach_labels(conn, out)
 
 
 def notices(conn, a: str, b: str | None = None) -> list[dict]:
@@ -153,11 +175,11 @@ def drug_profile(conn, name: str) -> dict:
     partners = [dict(r) for r in conn.execute(
         """SELECT other AS name, min(rank) AS rank, count(*) AS n FROM (
              SELECT object AS other, CASE signal WHEN 'contraindicated' THEN 0 WHEN 'avoid'
-               THEN 1 WHEN 'adjust' THEN 2 WHEN 'monitor' THEN 3 ELSE 4 END AS rank
+               THEN 1 WHEN 'adjust' THEN 2 WHEN 'monitor' THEN 3 WHEN 'caution' THEN 4 ELSE 5 END AS rank
              FROM mentions WHERE subject=?
              UNION ALL
              SELECT subject, CASE signal WHEN 'contraindicated' THEN 0 WHEN 'avoid'
-               THEN 1 WHEN 'adjust' THEN 2 WHEN 'monitor' THEN 3 ELSE 4 END
+               THEN 1 WHEN 'adjust' THEN 2 WHEN 'monitor' THEN 3 WHEN 'caution' THEN 4 ELSE 5 END
              FROM mentions WHERE object=?)
            GROUP BY other ORDER BY rank, n DESC LIMIT 200""", (name, name))]
     cyp = [dict(r) for r in conn.execute(

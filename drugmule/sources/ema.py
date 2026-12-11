@@ -42,6 +42,18 @@ def _get(row: dict, *keys) -> str:
     return ""
 
 
+def _iso(d: str) -> str:
+    """EMA files use dd/mm/yyyy; store ISO so dates sort correctly."""
+    import datetime as dt
+    d = (d or "").strip()[:10]
+    for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y"):
+        try:
+            return dt.datetime.strptime(d, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+    return ""
+
+
 def load(conn, raw: Path):
     data = json.loads((raw / "ema" / "medicines.json").read_text(encoding="utf-8-sig"))
     count, latest = 0, ""
@@ -51,7 +63,7 @@ def load(conn, raw: Path):
         number = _get(row, "ema_product_number") or _get(row, "name_of_medicine")
         inn = _get(row, "international_non_proprietary_name_common_name", "inn")
         substance = _get(row, "active_substance")
-        updated = _get(row, "last_updated_date")[:10]
+        updated = _iso(_get(row, "last_updated_date"))
         latest = max(latest, updated)
         name = _get(row, "name_of_medicine", "medicine_name")
         conn.execute("INSERT OR REPLACE INTO ema_medicines VALUES(?,?,?,?,?,?,?,?)",

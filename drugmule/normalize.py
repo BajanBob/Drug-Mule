@@ -77,7 +77,8 @@ _SALTS = {
     "bromide", "hyclate", "lactate", "gluconate", "tosylate", "napsylate", "pamoate",
     "monohydrate", "dihydrate", "trihydrate", "sesquihydrate", "hemihydrate", "anhydrous",
     "propionate", "dipropionate", "valerate", "decanoate", "enanthate", "xinafoate",
-    "furoate", "embonate", "oxalate", "carbonate", "medoxomil", "axetil",
+    "furoate", "embonate", "oxalate", "medoxomil", "axetil", "glycolate", "propylene",
+    "ethanolate", "esylate", "camsylate", "edisylate",
 }
 # Words that, alone, must never be treated as a drug.
 _STOP = {"sodium", "potassium", "calcium", "magnesium", "water", "and", "or", "oral", "tablet"}
@@ -119,6 +120,25 @@ def split_ingredients(generic: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+# Lab values and body substances: real ingredients of some products, but in
+# label text they are almost always test results, not interacting drugs.
+_NOT_IN_TEXT = {
+    "bilirubin", "creatinine", "glucose", "dextrose", "cholesterol", "albumin", "urea",
+    "hemoglobin", "haemoglobin", "oxygen", "water", "sodium chloride", "lactate",
+    "alkaline phosphatase", "uric acid", "protein", "sucrose", "lactose", "gelatin",
+    "nitrogen", "carbon dioxide", "air", "starch", "talc",
+}
+
+
 def is_matchable(name: str) -> bool:
     """Names safe to look for inside free label text (avoid false hits)."""
-    return len(name) >= 4 and name not in _STOP and not name.isdigit()
+    return (len(name) >= 4 and name not in _STOP and name not in _NOT_IN_TEXT
+            and not name.isdigit())
+
+
+# Things that interact but have no drug label of their own: always recognised.
+NON_DRUG_INTERACTANTS = [
+    "st. john's wort", "grapefruit juice", "grapefruit", "alcohol", "ethanol",
+    "ginkgo", "tobacco", "cranberry juice", "calcium carbonate", "aluminum hydroxide",
+    "magnesium hydroxide", "iron", "zinc",
+]

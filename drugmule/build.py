@@ -15,7 +15,7 @@ from pathlib import Path
 from . import db
 from .config import VERSION
 from .http import session
-from .normalize import INTERNATIONAL_NAMES, canonical
+from .normalize import INTERNATIONAL_NAMES, NON_DRUG_INTERACTANTS, canonical
 from .sources import ALL
 from .sources.nhs_dmd import Skipped
 
@@ -68,6 +68,8 @@ def build(out: Path, raw: Path, previous: Path | None = None, offline: bool = Fa
     db.create(conn)
     for alias, name in INTERNATIONAL_NAMES.items():
         db.add_synonym(conn, alias, canonical(name), "international")
+    for name in NON_DRUG_INTERACTANTS:
+        db.add_ingredient(conn, name, "seed")
     s = session()
     report = {}
     for src in ALL:

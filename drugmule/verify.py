@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 
 from . import query
-from .extract import SIGNAL_RANK, class_phrases, strongest
+from .extract import _WORD, SIGNAL_RANK, class_phrases, signal_near, strongest
 from .normalize import INTERNATIONAL_NAMES, fold
 
 LABEL_AGE_WARN_YEARS = 5
@@ -43,8 +43,13 @@ def _aliases(name: str) -> set[str]:
 
 
 def _contains(text: str, words: str) -> bool:
-    return re.search(r"(?<![a-z0-9])" + re.escape(fold(words)) + r"(?![a-z0-9])",
-                     fold(text)) is not None
+    """Word-sequence match, using the same tokens as the extractor, so
+    'St. John's wort' and 'St John's wort' compare equal but 'erythromycin'
+    never matches 'clarithromycin'."""
+    want = _WORD.findall(fold(words))
+    have = _WORD.findall(fold(text))
+    n = len(want)
+    return n > 0 and any(have[i:i + n] == want for i in range(len(have) - n + 1))
 
 
 def _years_old(yyyymmdd: str) -> float | None:
@@ -65,7 +70,13 @@ def _check_evidence(conn, f: dict) -> list[str]:
         f["hashes"])]
     have_text = any(full_texts)
     f["quote_checked"] = "now" if have_text else "at build (lite edition has no full text)"
-    if have_text and not any(quote[:200] in t for t in full_texts):
+    def squash(x: str) -> str:
+        # letters and digits only: bullets, spacing and line breaks lost when
+        # the label was split into sentences do not matter; words do
+        return re.sub(r"[^a-z0-9]+", "", fold(x))
+    # every piece of the quote (split at '…' cuts) must appear in the source
+    pieces = [squash(p) for p in quote.split("…") if squash(p)]
+    if have_text and not any(all(p in squash(t) for p in pieces) for t in full_texts):
         fails.append("quoted sentence not found in the stored label text")
     # 1b. the other drug must really be named in the quote (direct findings)
     if f["type"] == "label" and not _contains(quote, f["matched"]):
@@ -82,7 +93,7 @@ def _check_evidence(conn, f: dict) -> list[str]:
 
 
 def _corroboration(conn, a: str, b: str, findings: list[dict]) -> dict:
-    direct = [f for f in findings if f["type"] == "label"]
+    direct = [f for f in findings if f["type"] == "label" and not f.get("combination_only")]
     directions = {(f["subject"], f["object"]) for f in direct}
     by_subject: dict[str, set] = {}
     for f in direct:
@@ -93,7 +104,7 @@ def _corroboration(conn, a: str, b: str, findings: list[dict]) -> dict:
     set_ids = {lab["set_id"] for f in findings for lab in f["labels"]}
     notices = query.notices(conn, a, b)
     lit = query.literature(conn, a, b, limit=10)
-    mechanism = [f for f in findings if f.get("mechanism")]
+    mechanism = [f for f in findings if f.get("mechanism") and not f.get("combination_only")]
     independent = []
     if len(directions) == 2:
         independent.append("both drugs' labels mention each other")
@@ -116,7 +127,25 @@ def _corroboration(conn, a: str, b: str, findings: list[dict]) -> dict:
             "notices": notices, "literature": lit}
 
 
-def verify_pair(conn, a: str, b: str) -> dict:
+SHOW_MAX = 15
+
+
+def _merge_duplicates(findings: list[dict]) -> list[dict]:
+    """Many labels (generics, OTC brands) say the same thing with trivial
+    differences. Merge findings whose wording matches letter for letter."""
+    merged: dict[tuple, dict] = {}
+    for f in findings:
+        key = (f["type"], f["subject"], f["section"], f["signal"],
+               re.sub(r"[^a-z0-9]+", "", fold(f["quote"])))
+        if key in merged:
+            have = {lab["set_id"] for lab in merged[key]["labels"]}
+            merged[key]["labels"] += [lab for lab in f["labels"] if lab["set_id"] not in have]
+        else:
+            merged[key] = f
+    return list(merged.values())
+
+
+def verify_pair(conn, a: str, b: str, show: int = SHOW_MAX) -> dict:
     raw = query.direct_findings(conn, a, b) + query.class_findings(conn, a, b)
     verified, rejected = [], []
     for f in raw:
@@ -126,10 +155,28 @@ def verify_pair(conn, a: str, b: str) -> dict:
         age = _years_old(newest)
         if age and age > LABEL_AGE_WARN_YEARS:
             warnings.append(f"newest supporting label is {age:.0f} years old")
+        # Combination products (e.g. oxycodone + acetaminophen) carry one label
+        # for several drugs; a sentence there may be about the other ingredient.
+        f["combination_only"] = bool(f["labels"]) and all(
+            " + " in (lab.get("ingredients") or "") for lab in f["labels"])
+        if f["combination_only"]:
+            warnings.append(f"found only in combination-product labels "
+                            f"({f['labels'][0].get('ingredients')}); the statement may be "
+                            f"about another ingredient")
         f.pop("hashes", None)
         f["checks"] = {"quote_in_source": not any("quoted" in x for x in fails),
                        "names_in_quote": not any("named" in x or "class" in x for x in fails),
                        "label_belongs_to_drug": not any("carries" in x for x in fails)}
+        # Re-derive the action word independently: it must sit next to one of
+        # the two drugs, not next to some other drug in the same sentence.
+        if f["type"] == "label":
+            names = [f["matched"]]
+            near = signal_near(f["quote"], names)
+            if SIGNAL_RANK.get(near, 9) > SIGNAL_RANK.get(f["signal"], 9):
+                warnings.append(f"the word behind '{f['signal']}' is not next to these drugs "
+                                f"in the sentence and may refer to another medicine; "
+                                f"shown as '{near}'")
+                f["signal"] = near
         f["warnings"] = warnings
         (rejected if fails else verified).append({**f, "failures": fails} if fails else f)
 
@@ -145,16 +192,18 @@ def verify_pair(conn, a: str, b: str) -> dict:
             merged.append(f)
     verified = merged
     cor = _corroboration(conn, a, b, verified)
+    solid = [v for v in verified if v["type"] == "label" and not v["combination_only"]]
     for f in verified:
-        if f["type"] == "mechanism" and not any(v["type"] == "label" for v in verified):
+        if f["combination_only"] or (f["type"] == "mechanism" and not solid):
             f["level"] = "inferred"
         elif cor["independent"]:
             f["level"] = "cross-referenced"
         else:
             f["level"] = "single-source"
-    verified.sort(key=lambda f: (SIGNAL_RANK.get(f["signal"], 9),
-                                 ["cross-referenced", "single-source", "inferred"]
-                                 .index(f["level"])))
+    verified = _merge_duplicates(verified)
+    order = ["cross-referenced", "single-source", "inferred"]
+    verified.sort(key=lambda f: (order.index(f["level"]), SIGNAL_RANK.get(f["signal"], 9),
+                                 -len(f["labels"])))
     signal = strongest(f["signal"] for f in verified if f["level"] != "inferred") \
         if any(f["level"] != "inferred" for f in verified) else None
     if verified:
@@ -167,8 +216,12 @@ def verify_pair(conn, a: str, b: str) -> dict:
         best, summary = "none-found", ("No interaction was found in DrugMule's sources. "
                                        "This does NOT mean the combination is safe. "
                                        "Check a full reference.")
+    for f in verified:
+        f["label_count"] = len(f["labels"])
+        f["labels"] = f["labels"][:5]  # newest five; the count says how many in all
     return {"pair": [a, b], "signal": signal, "verification": best, "summary": summary,
-            "findings": verified, "rejected": rejected, "corroboration": {
+            "findings": verified[:show], "findings_total": len(verified),
+            "rejected": rejected[:20], "rejected_total": len(rejected), "corroboration": {
                 k: v for k, v in cor.items() if k not in ("notices", "literature")},
             "notices": cor["notices"], "literature": cor["literature"],
             "eu_product_information": {a: query.ema_products(conn, a),

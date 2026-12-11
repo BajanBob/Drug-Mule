@@ -9,7 +9,7 @@ from pathlib import Path
 from .config import DATA_DIR, DB_PATH, VERSION
 
 SIGNAL_WORDS = {"contraindicated": "CONTRAINDICATED", "avoid": "AVOID", "adjust": "ADJUST DOSE",
-                "monitor": "MONITOR", "mentioned": "MENTIONED", None: "NOTHING FOUND"}
+                "monitor": "MONITOR", "caution": "CAUTION", "mentioned": "MENTIONED", None: "NOTHING FOUND"}
 
 
 def _conn(path):
@@ -51,8 +51,11 @@ def cmd_check(a):
             print(f"   {n['source']} {n['published']}: {n['title']} {n['url']}")
         for lit in p["literature"][:3]:
             print(f"   PubMed {lit['pubdate']}: {lit['title']} {lit['url']}")
-        if p["rejected"]:
-            print(f"   ({len(p['rejected'])} candidate finding(s) failed verification and "
+        if p["findings_total"] > len(p["findings"][:a.max]):
+            print(f"   (showing {min(a.max, len(p['findings']))} of {p['findings_total']} "
+                  f"verified findings)")
+        if p["rejected_total"]:
+            print(f"   ({p['rejected_total']} candidate finding(s) failed verification and "
                   f"were not shown)")
     print("\n" + res["disclaimer"])
 

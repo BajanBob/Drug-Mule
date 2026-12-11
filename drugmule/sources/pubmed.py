@@ -43,12 +43,14 @@ def load(conn, raw: Path):
     aliases = {r[0]: r[1] for r in conn.execute(
         "SELECT alias, name FROM synonyms WHERE kind IN ('international','uk')")}
     matcher = Matcher(names, aliases)
-    latest = ""
+    import datetime as dt
+    fetched = raw / "pubmed" / "summaries.json"
+    # journals post-date issues, so "as of" is when the citations were fetched
+    latest = dt.datetime.fromtimestamp(fetched.stat().st_mtime, dt.timezone.utc).strftime("%Y-%m-%d")
     for d in docs:
         pmid = str(d.get("uid"))
         title = d.get("title", "")
         date = d.get("sortpubdate", d.get("pubdate", ""))[:10].replace("/", "-")
-        latest = max(latest, date)
         conn.execute("INSERT OR REPLACE INTO literature VALUES(?,?,?,?,?)",
                      (pmid, title, d.get("fulljournalname", d.get("source", "")), date,
                       f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"))
