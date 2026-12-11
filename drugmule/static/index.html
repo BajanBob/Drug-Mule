@@ -126,6 +126,29 @@ td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);verti
 mark{background:var(--green-soft);color:inherit;padding:0 2px;border-radius:3px}
 footer{max-width:1000px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:12.5px;text-align:center}
 .hidden{display:none}.progress{height:6px;background:rgba(255,255,255,.3);border-radius:6px;overflow:hidden;width:140px}.progress i{display:block;height:100%;background:#fff;width:0}
+.dbcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--brand-green)}
+.dbcard.err{border-left-color:var(--red)}
+.dbcard h3{margin:0 0 4px}.dbcard .grow{flex:1;min-width:260px}
+.bigbar{height:10px;background:var(--bg);border-radius:10px;overflow:hidden;margin-top:10px}
+.bigbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand-blue),var(--brand-green));transition:width .4s}
+
+/* disclaimer */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(8,20,40,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
+.modal.hidden{display:none}
+.sheet{background:var(--card);color:var(--ink);border-radius:20px;max-width:720px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden}
+.sheet header{padding:20px 24px 18px;border-radius:0}
+.sheet header::after{display:none}
+.sheet h2{margin:0;font-size:22px}
+.sheet .body{padding:18px 24px;overflow:auto}
+.sheet .body ul{padding-left:20px;margin:8px 0}.sheet .body li{margin:6px 0;line-height:1.5}
+.sheet .body h3{font-size:16px;margin:16px 0 4px;color:var(--blue-deep)}
+@media (prefers-color-scheme:dark){.sheet .body h3{color:var(--blue)}}
+.sheet .body p{margin:6px 0;line-height:1.55}
+.sheet .actions{padding:14px 24px 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.sheet label{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:14.5px;cursor:pointer}
+.sheet label input{width:20px;height:20px;margin-top:1px;accent-color:var(--brand-green);flex:none}
+.sheet button.go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+footer a{color:var(--blue);cursor:pointer}
 .hint{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
 .hint svg{flex:none;margin-top:2px}
 @media (max-width:600px){header{padding:18px 16px 70px}.brand{font-size:21px}.tag{display:none}main{padding:0 12px 50px}.card{padding:16px}}
@@ -156,10 +179,12 @@ footer{max-width:1000px;margin:0 auto;padding:0 16px 40px;color:var(--muted);fon
       <span class="pill"><i></i><span id="asof">Loading…</span></span>
       <div class="progress hidden" id="prog"><i></i></div><span id="updmsg"></span>
       <button id="updbtn">Update database</button>
+      <input type="file" id="dbfile" accept=".gz,.db,application/gzip" hidden>
     </div>
   </div>
 </header>
 <main>
+  <div id="dbstatus"></div>
   <div id="warnings"></div>
   <nav>
     <button data-tab="check" class="on">Check interactions</button>
@@ -190,7 +215,30 @@ footer{max-width:1000px;margin:0 auto;padding:0 16px 40px;color:var(--muted);fon
 
   <section id="tab-sources" class="hidden"><div id="srcout"></div></section>
 </main>
-<footer id="disc">DrugMule is a quick reference built from public regulatory data by exact text matching. It is not a complete interaction database and does not replace professional judgement or a full reference such as Stockley's, the BNF or local product labelling. Finding nothing does not mean a combination is safe.</footer>
+<footer id="disc">For healthcare professionals. DrugMule is a quick reference built from public regulatory data by exact text matching. It is not medical advice, not a complete interaction database, and does not replace professional judgement or a full reference such as Stockley's, the BNF or local product labelling. Finding nothing does not mean a combination is safe. Not for emergencies. <a id="termslink">Disclaimer and terms of use</a></footer>
+
+<div class="modal hidden" id="terms" role="dialog" aria-modal="true" aria-labelledby="termstitle">
+  <div class="sheet">
+    <header><h2 id="termstitle">Before you use DrugMule</h2><div class="tag" style="display:block;opacity:.9;margin-top:4px">Please read and accept</div></header>
+    <div class="body" id="termsbody">
+      <ul>
+        <li><b>For healthcare professionals.</b> DrugMule supports, and does not replace, the judgement of a qualified pharmacist, doctor, nurse or prescriber. Members of the public should ask a pharmacist or doctor.</li>
+        <li><b>Not medical advice.</b> Information only. Decisions about a patient's medicines remain the responsibility of the treating professional.</li>
+        <li><b>Not complete.</b> Results come from automated matching of public regulatory text. <b>"Nothing found" never means a combination is safe.</b></li>
+        <li><b>Verify before acting.</b> Confirm findings against the official product information where the patient is treated and against a full reference. Labelling and dose limits differ between countries.</li>
+        <li><b>Keep it current.</b> The database is rebuilt weekly; check the "data as of" dates.</li>
+        <li><b>Not for emergencies.</b> For suspected poisoning or overdose, contact emergency services or a poison centre.</li>
+        <li><b>No warranty; limited liability.</b> Provided "as is", to the fullest extent the law allows.</li>
+        <li><b>Privacy.</b> Do not enter patient-identifiable information. Checks run on this device.</li>
+      </ul>
+      <details id="fullterms"><summary>Read the full disclaimer and terms of use</summary><div id="fulltext" class="meta">Loading…</div></details>
+    </div>
+    <div class="actions">
+      <label id="acceptrow"><input type="checkbox" id="accept"> I am a healthcare professional, or I use DrugMule under the supervision of one, and I have read and accept the disclaimer and terms of use.</label>
+      <div class="row" style="justify-content:flex-end"><button class="ghost" id="termsclose" hidden>Close</button><button class="go" id="termsok" disabled>Accept and continue</button></div>
+    </div>
+  </div>
+</div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -302,13 +350,37 @@ async function loadSources(){const r=await api("/api/meta");
    <div class="card"><h3>Sources</h3><table><tr><th>Source</th><th>Status</th><th>Records</th><th>Data as of</th><th>Licence</th></tr>${r.sources.map(s=>`<tr><td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><div class="meta">${esc(s.publisher)}</div></td><td>${esc(s.status)}${s.error?`<div class="meta">${esc(s.error)}</div>`:""}</td><td>${esc(s.records)}</td><td>${esc(s.data_as_of)}</td><td class="meta">${esc(s.licence)}</td></tr>`).join("")}</table>
    <p class="meta">Database built ${esc(r.meta.built_at)} · app ${esc(r.version)}${r.meta.edition?` · ${esc(r.meta.edition)} edition`:""}</p></div>`;}
 
-async function meta(){const r=await api("/api/meta");
+let HAVE_DB=false;
+async function meta(){const r=await api("/api/meta");HAVE_DB=!!r.db;
   $("#asof").textContent=r.db?`Data ${r.meta.built_at.slice(0,10)} · weekly`:"No database yet";
-  $("#warnings").innerHTML=(r.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join("");}
-$("#updbtn").onclick=async()=>{await api("/api/update",{method:"POST"});poll()};
-async function poll(){const s=await api("/api/update");$("#updmsg").textContent=s.message||"";
+  $("#warnings").innerHTML=(r.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join("");
+  return r;}
+/* Database status: shown while downloading, after a failure, or when there is no data */
+function dbCard(s){
+  const box=$("#dbstatus");
+  if(HAVE_DB&&!s.running&&!s.error){box.innerHTML="";return}
+  const title=s.running?"Getting this week's database":HAVE_DB?"Update problem":"No database yet";
+  const text=s.message||(HAVE_DB?"":"DrugMule downloads its database once (about 170 MB), then works offline. Press Download now, or load a database file you already have.");
+  box.innerHTML=`<div class="card dbcard ${s.error?"err":""}"><div class="grow"><h3>${esc(title)}</h3>
+    <div class="meta">${esc(text)}</div>${s.running?`<div class="bigbar"><i style="width:${s.progress||0}%"></i></div>`:""}</div>
+    ${s.running?"":`<div class="row"><button class="go" data-act="dl">${s.error?"Try again":"Download now"}</button><button class="ghost" data-act="file">Load database file…</button></div>`}
+    ${s.error&&!s.running?`<div class="meta" style="flex-basis:100%">If the download keeps failing: <a href="https://github.com/BajanBob/Drug-Mule/releases/download/data-latest/drugmule.db.gz" target="_blank" rel="noopener">download drugmule.db.gz in your browser</a> (about 170 MB), then press <b>Load database file…</b> and choose it. Details are saved in drugmule.log in your .drugmule folder.</div>`:""}</div>`;
+  box.querySelectorAll("[data-act=dl]").forEach(b=>b.onclick=startUpdate);
+  box.querySelectorAll("[data-act=file]").forEach(b=>b.onclick=()=>$("#dbfile").click());
+}
+async function startUpdate(){await api("/api/update",{method:"POST"});poll()}
+$("#updbtn").onclick=startUpdate;
+async function poll(){const s=await api("/api/update");$("#updmsg").textContent=s.running?"":(s.message||"");
   $("#prog").classList.toggle("hidden",!s.running);$("#prog i").style.width=(s.progress||0)+"%";
-  if(s.running)setTimeout(poll,700);else meta();}
+  dbCard(s);
+  if(s.running)setTimeout(poll,800);else{await meta();dbCard(s)}}
+$("#dbfile").onchange=async()=>{const f=$("#dbfile").files[0];if(!f)return;
+  dbCard({running:true,progress:30,message:`Loading ${f.name} (${(f.size/1048576).toFixed(0)} MB)…`});
+  try{const r=await fetch("/api/import",{method:"POST",body:f});const j=await r.json();
+    if(!r.ok)throw new Error(j.error||"could not load the file");
+    await meta();dbCard({message:""});$("#updmsg").textContent="Database loaded: built "+j.built_at.slice(0,10);}
+  catch(e){await meta();dbCard({error:true,message:"That file could not be loaded: "+e.message+". Use drugmule.db.gz from the DrugMule releases page."})}
+  $("#dbfile").value="";};
 function setFace(f,save){
   document.documentElement.dataset.face=f;
   document.querySelectorAll(".face").forEach(b=>{b.classList.toggle("on",b.dataset.face===f);b.setAttribute("aria-checked",b.dataset.face===f)});
@@ -320,7 +392,40 @@ setFace(document.documentElement.dataset.face,false);
 /* apps whose web view forgets local storage keep the choice on the device */
 api("/api/prefs").then(p=>{let saved=null;try{saved=localStorage.getItem("drugmule.face")}catch(e){}
   if(p&&p.face&&!saved)setFace(p.face,false)}).catch(()=>{});
-meta();
+
+/* ---- disclaimer: must be accepted once per version ---- */
+const TERMS_VERSION="1.0";
+function mdToHtml(md){const lines=md.split("\n");let h="",inList=false,para=[];
+  const flush=()=>{if(para.length){h+=`<p>${esc(para.join(" "))}</p>`;para=[]}};
+  for(const l of lines){const t=l.trim();
+    if(/^- /.test(t)){flush();if(!inList){h+="<ul>";inList=true}h+=`<li>${esc(t.slice(2))}</li>`;continue}
+    if(inList&&/^\s{2,}\S/.test(l)){h=h.replace(/<\/li>$/," "+esc(t)+"</li>");continue}
+    if(inList){h+="</ul>";inList=false}
+    if(!t){flush();continue}
+    if(/^# /.test(t)){flush();continue}
+    if(/^## /.test(t)){flush();h+=`<h3>${esc(t.slice(3))}</h3>`;continue}
+    para.push(t)}
+  flush();if(inList)h+="</ul>";return h.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}
+async function loadFullTerms(){try{const r=await fetch("/disclaimer.md");$("#fulltext").innerHTML=mdToHtml(await r.text())}catch(e){$("#fulltext").textContent="See DISCLAIMER.md in the DrugMule repository."}}
+function showTerms(mustAccept){
+  $("#terms").classList.remove("hidden");
+  $("#acceptrow").hidden=!mustAccept;$("#termsok").hidden=!mustAccept;$("#termsclose").hidden=mustAccept;
+  $("#termstitle").textContent=mustAccept?"Before you use DrugMule":"Disclaimer and terms of use";
+  if(!mustAccept){$("#fullterms").open=true}
+  loadFullTerms();}
+$("#accept").onchange=()=>{$("#termsok").disabled=!$("#accept").checked};
+$("#termsok").onclick=()=>{try{localStorage.setItem("drugmule.terms",TERMS_VERSION)}catch(e){}
+  fetch("/api/prefs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({terms:TERMS_VERSION})}).catch(()=>{});
+  $("#terms").classList.add("hidden");};
+$("#termsclose").onclick=()=>$("#terms").classList.add("hidden");
+$("#termslink").onclick=()=>showTerms(false);
+(async()=>{let ok=false;try{ok=localStorage.getItem("drugmule.terms")===TERMS_VERSION}catch(e){}
+  if(!ok){try{const p=await api("/api/prefs");ok=p&&p.terms===TERMS_VERSION}catch(e){}}
+  if(!ok)showTerms(true);})();
+/* nothing is checked until the terms are accepted */
+const _check=$("#checkbtn").onclick;
+$("#checkbtn").onclick=(...a)=>{if(!$("#terms").classList.contains("hidden"))return;return _check(...a)};
+meta().then(poll);
 </script>
 </body>
 </html>

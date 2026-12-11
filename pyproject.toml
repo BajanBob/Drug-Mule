@@ -22,7 +22,7 @@ drugmule = "drugmule.cli:main"
 packages = ["drugmule", "drugmule.sources"]
 
 [tool.setuptools.package-data]
-drugmule = ["static/*.html"]
+drugmule = ["static/*.html", "static/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

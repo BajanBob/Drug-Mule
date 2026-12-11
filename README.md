@@ -18,8 +18,11 @@ The three zips are in the [`downloads`](downloads) folder of this repository, an
 | `DrugMule-Windows-Desktop.zip` | The DrugMule Desktop app in its own window (uses the Edge WebView2 built into Windows 10 and 11). |
 | `DrugMule-Android-APK.zip` | `DrugMule.apk` for Android phones and tablets. |
 
-On first use, press **Update database**. After that the app works offline.
-Press Update once a week for the new build.
+On first launch DrugMule asks you to accept its [disclaimer and terms of use](DISCLAIMER.md),
+then downloads this week's database by itself (about 170 MB) and works offline.
+It refreshes itself when the data is more than a week old. No internet on that PC? Download
+[`drugmule.db.gz`](https://github.com/BajanBob/Drug-Mule/releases/download/data-latest/drugmule.db.gz)
+elsewhere and use **Load database file…** in the app (or `drugmule import drugmule.db.gz`).
 
 ## Where the data comes from
 
@@ -106,6 +109,12 @@ pytest
 ```
 
 Docker: `docker build -t drugmule . && docker run -p 8765:8765 -v drugmule:/data drugmule`
+
+## Disclaimer
+
+DrugMule is for healthcare professionals. It is information, not medical advice, and is not a
+complete interaction database: "nothing found" never means a combination is safe. Read the full
+[disclaimer and terms of use](DISCLAIMER.md).
 
 ## Limits
 

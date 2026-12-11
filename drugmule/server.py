@@ -15,14 +15,35 @@ from . import db, query, updater, verify
 from .config import DB_PATH, VERSION
 
 
+def _log_error(db_path: Path, what: str, exc: BaseException) -> None:
+    """Append the full error to drugmule.log next to the database, so a
+    failed download on someone's PC can be diagnosed."""
+    import datetime as _dt
+    import traceback
+    try:
+        log = Path(db_path).with_name("drugmule.log")
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(f"\n[{_dt.datetime.now().isoformat(timespec='seconds')}] {what} failed\n")
+            fh.write("".join(traceback.format_exception(exc)))
+    except OSError:
+        pass
+
+
 class App:
-    def __init__(self, db_path: Path, edition: str = "full"):
+    def __init__(self, db_path: Path, edition: str = "full", auto_update: bool = True):
         self.db_path = Path(db_path)
         self.edition = edition
         self.lock = threading.Lock()
         self.conn = None
-        self.update_state = {"running": False, "progress": 0, "message": ""}
+        self.update_state = {"running": False, "progress": 0, "message": "", "error": False}
         self.reopen()
+        # Look after itself: fetch the database on first run, and refresh it
+        # when it is more than a week old. Works offline with what it has.
+        if auto_update:
+            age = updater.age_days(self.db_path) if self.db_path.exists() else None
+            if self.conn is None or (age is not None and age > 7):
+                self.run_update(auto=True)
 
     def reopen(self):
         with self.lock:
@@ -30,33 +51,73 @@ class App:
                 self.conn.close()
             self.conn = db.connect(self.db_path, readonly=True) if self.db_path.exists() else None
 
-    def run_update(self):
+    def swap(self, replace):
+        """Close the database while its file is replaced (needed on Windows)."""
+        with self.lock:
+            if self.conn:
+                self.conn.close()
+                self.conn = None
+            try:
+                replace()
+            finally:
+                self.conn = db.connect(self.db_path, readonly=True) \
+                    if self.db_path.exists() else None
+
+    def run_update(self, auto: bool = False):
         st = self.update_state
         if st["running"]:
             return
-        st.update(running=True, progress=0, message="Checking for a new database…")
+        st.update(running=True, progress=0, error=False,
+                  message="Checking for this week's database…")
 
         def work():
             try:
-                res = updater.update(self.db_path, edition=self.edition,
+                res = updater.update(self.db_path, edition=self.edition, swap=self.swap,
                                      progress=lambda d, t: st.update(
                                          progress=int(100 * d / max(t, 1)),
-                                         message=f"Downloading… {d >> 20} of {t >> 20} MB"))
-                self.reopen()
-                st["message"] = ("Updated to the build of " + res["built_at"]) if res["updated"] \
-                    else "Already up to date."
+                                         message=f"Downloading this week's database… "
+                                                 f"{d >> 20} of {t >> 20} MB"))
+                st["message"] = ("Database updated: built " + res["built_at"][:10]) \
+                    if res["updated"] else "Database is up to date."
             except Exception as e:
-                st["message"] = f"Update failed ({type(e).__name__}). DrugMule keeps working " \
-                                f"with the database it already has."
+                _log_error(self.db_path, "update", e)
+                st["error"] = True
+                have = "DrugMule keeps working with the database it has." if self.conn else \
+                    "Check the internet connection and press Update database, or use " \
+                    "Load database file."
+                st["message"] = f"Update failed ({type(e).__name__}: {str(e)[:90]}). {have}"
             finally:
                 st["running"] = False
         threading.Thread(target=work, daemon=True).start()
+
+    def import_upload(self, rfile, length: int) -> dict:
+        """Install a database file uploaded from the browser."""
+        import tempfile
+        if length <= 0:
+            raise ValueError("empty file")
+        with tempfile.NamedTemporaryFile(delete=False, dir=self.db_path.parent,
+                                         suffix=".upload") as fh:
+            left = length
+            while left > 0:
+                chunk = rfile.read(min(1 << 20, left))
+                if not chunk:
+                    break
+                fh.write(chunk)
+                left -= len(chunk)
+            path = Path(fh.name)
+        try:
+            return updater.install_file(path, self.db_path, swap=self.swap)
+        finally:
+            path.unlink(missing_ok=True)
 
 
 def make_handler(app: App):
     here = Path(__file__).with_name("static") / "index.html"
     page = here.read_bytes() if here.exists() else \
         resources.files("drugmule").joinpath("static/index.html").read_bytes()
+    dpath = Path(__file__).with_name("static") / "disclaimer.md"
+    disclaimer = dpath.read_bytes() if dpath.exists() else \
+        resources.files("drugmule").joinpath("static/disclaimer.md").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
         server_version = f"DrugMule/{VERSION}"
@@ -86,24 +147,48 @@ def make_handler(app: App):
                 try:
                     n = min(int(self.headers.get("Content-Length", 0)), 2048)
                     incoming = json.loads(self.rfile.read(n) or b"{}")
-                    face = incoming.get("face")
-                    if face not in ("lagoon", "clinic", "emerald"):
-                        return self._json({"error": "unknown faceplate"}, HTTPStatus.BAD_REQUEST)
                     f = self._prefs_file()
                     prefs = json.loads(f.read_text()) if f.exists() else {}
-                    prefs["face"] = face
+                    if "face" in incoming:
+                        if incoming["face"] not in ("lagoon", "clinic", "emerald"):
+                            return self._json({"error": "unknown faceplate"},
+                                              HTTPStatus.BAD_REQUEST)
+                        prefs["face"] = incoming["face"]
+                    if "terms" in incoming:  # version of the disclaimer the user accepted
+                        import re as _re
+                        if not _re.fullmatch(r"\d{1,3}\.\d{1,3}", str(incoming["terms"])):
+                            return self._json({"error": "bad terms version"},
+                                              HTTPStatus.BAD_REQUEST)
+                        prefs["terms"] = str(incoming["terms"])
                     f.parent.mkdir(parents=True, exist_ok=True)
                     f.write_text(json.dumps(prefs))
                     return self._json({"saved": True, **prefs})
                 except (ValueError, OSError) as e:
                     return self._json({"error": type(e).__name__}, HTTPStatus.BAD_REQUEST)
+            local = self.client_address[0] in ("127.0.0.1", "::1") or \
+                getattr(self.server, "allow_remote_update", False)
             if urlparse(self.path).path == "/api/update":
-                if self.client_address[0] not in ("127.0.0.1", "::1") and \
-                        not getattr(self.server, "allow_remote_update", False):
+                if not local:
                     return self._json({"error": "updates can only be started on this device"},
                                       HTTPStatus.FORBIDDEN)
                 app.run_update()
                 return self._json(app.update_state)
+            if urlparse(self.path).path == "/api/import":
+                if not local:
+                    return self._json({"error": "a database can only be loaded on this device"},
+                                      HTTPStatus.FORBIDDEN)
+                if app.update_state["running"]:
+                    return self._json({"error": "an update is already running"},
+                                      HTTPStatus.CONFLICT)
+                app.db_path.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    res = app.import_upload(self.rfile, int(self.headers.get("Content-Length", 0)))
+                    app.update_state.update(message="Database loaded: built " + res["built_at"][:10],
+                                            error=False)
+                    return self._json(res)
+                except (ValueError, OSError, EOFError) as e:
+                    return self._json({"error": str(e) or type(e).__name__},
+                                      HTTPStatus.BAD_REQUEST)
             self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
         def do_GET(self):
@@ -114,6 +199,8 @@ def make_handler(app: App):
                 return self._send(page, "text/html; charset=utf-8")
             if url.path == "/api/update":
                 return self._json(app.update_state)
+            if url.path == "/disclaimer.md":
+                return self._send(disclaimer, "text/markdown; charset=utf-8")
             if url.path == "/api/prefs":
                 f = self._prefs_file()
                 try:

@@ -301,3 +301,74 @@ def test_desktop_falls_back_to_browser_when_window_fails(monkeypatch):
     desktop.main()
     assert opened == ["http://127.0.0.1:1/"]
     assert "Runtime" in messages[0]
+
+
+def _serve(app):
+    import threading
+    from http.server import ThreadingHTTPServer
+    from drugmule.server import make_handler
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(app))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_port}"
+
+
+def test_load_database_file_through_the_app(built, tmp_path):
+    import gzip as _gz
+    import json as _json
+    import urllib.request
+    from drugmule.server import App
+    gzpath = tmp_path / "drugmule.db.gz"
+    with open(built[0], "rb") as fi, _gz.open(gzpath, "wb") as fo:
+        fo.write(fi.read())
+    app = App(tmp_path / "data" / "drugmule.db", auto_update=False)
+    assert app.conn is None
+    httpd, base = _serve(app)
+    assert _json.load(urllib.request.urlopen(base + "/api/meta"))["db"] is False
+    req = urllib.request.Request(base + "/api/import", data=gzpath.read_bytes(), method="POST")
+    assert _json.load(urllib.request.urlopen(req))["updated"] is True
+    meta_ = _json.load(urllib.request.urlopen(base + "/api/meta"))
+    assert meta_["db"] is True
+    # loading again while the database is open must work (Windows file locking)
+    req = urllib.request.Request(base + "/api/import", data=gzpath.read_bytes(), method="POST")
+    assert _json.load(urllib.request.urlopen(req))["updated"] is True
+    # a file that is not a DrugMule database is refused and the old one kept
+    bad = urllib.request.Request(base + "/api/import", data=b"hello world", method="POST")
+    try:
+        urllib.request.urlopen(bad)
+        raise AssertionError("bad file accepted")
+    except urllib.error.HTTPError as e:
+        assert e.code == 400
+    assert _json.load(urllib.request.urlopen(base + "/api/meta"))["db"] is True
+    httpd.shutdown()
+
+
+def test_first_run_downloads_automatically(built, tmp_path, monkeypatch):
+    import time
+    from drugmule import updater
+    from drugmule.server import App
+    calls = []
+
+    def fake_update(db_path, **kw):
+        calls.append(db_path)
+        return updater.install_file(built[0], db_path, kw.get("swap"))
+    monkeypatch.setattr(updater, "update", fake_update)
+    app = App(tmp_path / "fresh" / "drugmule.db")
+    for _ in range(50):
+        if app.conn is not None and not app.update_state["running"]:
+            break
+        time.sleep(0.05)
+    assert calls and app.conn is not None
+    assert "updated" in app.update_state["message"].lower()
+
+
+def test_disclaimer_is_shipped_and_identical():
+    from pathlib import Path as _P
+    root = _P(__file__).parent.parent
+    a = (root / "DISCLAIMER.md").read_text()
+    b = (root / "drugmule" / "static" / "disclaimer.md").read_text()
+    assert a == b, "DISCLAIMER.md and drugmule/static/disclaimer.md must match"
+    for must in ("Not medical advice", "does not mean safe", "Not for emergencies",
+                 "No warranty", "Limitation of liability", "healthcare professionals"):
+        assert must.lower() in a.lower()
+    page = (root / "drugmule" / "static" / "index.html").read_text()
+    assert 'TERMS_VERSION="1.0"' in page and "Version 1.0" in a

@@ -93,6 +93,12 @@ def cmd_update(a):
     print("\n" + ("Updated: " if res["updated"] else "Already current: ") + res["built_at"])
 
 
+def cmd_import(a):
+    from . import updater
+    res = updater.install_file(Path(a.file), Path(a.db))
+    print("Loaded database built " + res["built_at"])
+
+
 def cmd_build(a):
     from .build import build, gzip_file, make_lite
     out = Path(a.out)
@@ -176,6 +182,10 @@ def main(argv=None):
     s.add_argument("--edition", choices=["full", "lite"], default="full")
     s.add_argument("--force", action="store_true")
     s.set_defaults(fn=cmd_update)
+
+    s = sub.add_parser("import", help="load a database file you already have (drugmule.db.gz)")
+    s.add_argument("file")
+    s.set_defaults(fn=cmd_import)
 
     s = sub.add_parser("build", help="build the database from source data (needs internet)")
     s.add_argument("--out", default=str(DATA_DIR / "drugmule.db"))
