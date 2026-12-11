@@ -252,3 +252,30 @@ def test_otc_lead_in_carries_to_next_line():
                   "warfarin\nWhen using this product do not use more than directed")
     assert s[0].startswith("Ask a doctor") and s[0].endswith("warfarin")
     assert signal_of(s[0]) == "monitor"
+
+
+def test_faceplate_preference_saved_on_device(built, tmp_path):
+    import json as _json
+    import shutil as _sh
+    import threading
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+    from drugmule.server import App, make_handler
+    dbp = tmp_path / "drugmule.db"
+    _sh.copy(built[0], dbp)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(App(dbp)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_port}"
+    req = urllib.request.Request(base + "/api/prefs", data=b'{"face":"emerald"}', method="POST",
+                                 headers={"Content-Type": "application/json"})
+    assert _json.load(urllib.request.urlopen(req))["face"] == "emerald"
+    assert _json.load(urllib.request.urlopen(base + "/api/prefs"))["face"] == "emerald"
+    bad = urllib.request.Request(base + "/api/prefs", data=b'{"face":"<script>"}', method="POST")
+    try:
+        urllib.request.urlopen(bad)
+        raise AssertionError("unknown faceplate accepted")
+    except urllib.error.HTTPError as e:
+        assert e.code == 400
+    page = urllib.request.urlopen(base + "/").read().decode()
+    assert all(f'data-face="{f}"' in page for f in ("lagoon", "clinic", "emerald"))
+    httpd.shutdown()

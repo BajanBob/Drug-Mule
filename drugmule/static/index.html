@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DrugMule</title>
+<script>
+/* apply the saved faceplate before the page paints */
+(function(){var f="lagoon";try{f=localStorage.getItem("drugmule.face")||f}catch(e){}
+document.documentElement.dataset.face=f})();
+</script>
 <style>
 /* DrugMule faceplate: green, white and blue. Red and amber are reserved for safety signals. */
 :root{
@@ -20,26 +25,57 @@
   --brand-blue-deep:#08255c;--brand-blue:#123f99;--brand-green:#08805a;--brand-green-deep:#066347}}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.55 "Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
-header{position:relative;color:#fff;padding:22px 24px 74px;
-  background:radial-gradient(1200px 300px at 85% -40%,rgba(255,255,255,.18),transparent 60%),linear-gradient(120deg,var(--brand-blue-deep) 0%,var(--brand-blue) 45%,var(--brand-green) 100%)}
+header{position:relative;color:var(--hdr-ink,#fff);padding:22px 24px 74px;background:var(--hdr-bg)}
+:root{--hdr-bg:radial-gradient(1200px 300px at 85% -40%,rgba(255,255,255,.18),transparent 60%),linear-gradient(120deg,var(--brand-blue-deep) 0%,var(--brand-blue) 45%,var(--brand-green) 100%);
+  --hdr-ink:#fff;--hdr-accent:#b9f5dc;--hdr-pill:rgba(255,255,255,.14);--hdr-pill-line:rgba(255,255,255,.28);
+  --logo-shell:#fff;--active:linear-gradient(120deg,var(--brand-blue),var(--brand-green));--quote:var(--blue)}
+
+/* Faceplate 2: Clinic, a white header with a blue-green stripe */
+html[data-face="clinic"]{--hdr-bg:var(--card);--hdr-ink:var(--ink);--hdr-accent:var(--green);
+  --hdr-pill:var(--green-soft);--hdr-pill-line:transparent;--logo-shell:var(--blue-soft);
+  --active:var(--brand-blue);--quote:var(--green)}
+html[data-face="clinic"] header{box-shadow:inset 0 -5px 0 0 transparent}
+html[data-face="clinic"] header::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--brand-blue),var(--brand-green))}
+html[data-face="clinic"] header::after{background:var(--bg);border-top:1px solid var(--line)}
+html[data-face="clinic"] #updbtn{background:var(--brand-green);color:#fff}
+html[data-face="clinic"] .pill{color:var(--green-deep)}
+@media (prefers-color-scheme:dark){html[data-face="clinic"] .pill{color:var(--green)}}
+
+/* Faceplate 3: Emerald, green-led with blue accents */
+html[data-face="emerald"]{--hdr-bg:radial-gradient(900px 260px at 10% -30%,rgba(255,255,255,.16),transparent 60%),linear-gradient(135deg,#04533c 0%,var(--brand-green) 55%,#0c7fa8 100%);
+  --hdr-accent:#cfe0ff;--active:linear-gradient(120deg,var(--brand-green),#0c7fa8);--quote:var(--green);--bg:#f1faf6}
+@media (prefers-color-scheme:dark){html[data-face="emerald"]{--bg:#07171a;--card:#0d2427;--line:#1c3d3f;--blue-soft:#12304a}}
+html[data-face="emerald"] #updbtn{color:#04533c}
+html[data-face="emerald"] .chip{background:var(--green-soft);color:var(--green-deep)}
+@media (prefers-color-scheme:dark){html[data-face="emerald"] .chip{color:var(--green)}}
+
+/* faceplate picker */
+.faces{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:999px;background:var(--hdr-pill);border:1px solid var(--hdr-pill-line);font-size:12px}
+.faces span{opacity:.85;margin-right:2px}
+.face{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.face[data-face="lagoon"]{background:linear-gradient(135deg,#0b3a8f,#1655c9 50%,#0a9b6b)}
+.face[data-face="clinic"]{background:linear-gradient(135deg,#fff 55%,#1655c9 56%,#0a9b6b)}
+.face[data-face="emerald"]{background:linear-gradient(135deg,#04533c,#0a9b6b 55%,#0c7fa8)}
+.face.on{border-color:var(--hdr-ink);transform:scale(1.12)}
+.face:focus-visible{outline:2px solid var(--hdr-accent);outline-offset:2px}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;background:var(--bg);border-radius:28px 28px 0 0}
 .bar{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:12px}
 .logo svg{width:42px;height:42px;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
-.brand{font-weight:800;font-size:24px;letter-spacing:-.5px;line-height:1.1}.brand span{color:#b9f5dc}
+.brand{font-weight:800;font-size:24px;letter-spacing:-.5px;line-height:1.1}.brand span{color:var(--hdr-accent)}
 .tag{font-size:13px;opacity:.85}
 .asof{font-size:13px;opacity:.9}
 .hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:5px 12px;border-radius:999px;font-size:13px;backdrop-filter:blur(6px)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--hdr-pill);border:1px solid var(--hdr-pill-line);padding:5px 12px;border-radius:999px;font-size:13px;backdrop-filter:blur(6px)}
 .pill i{width:8px;height:8px;border-radius:50%;background:#7ef0c0;box-shadow:0 0 0 3px rgba(126,240,192,.25)}
 #updbtn{background:#fff;color:#0b3a8f;border:0;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #updbtn:hover{transform:translateY(-1px)}
-#updmsg{font-size:13px;color:#fff;opacity:.9}
+#updmsg{font-size:13px;color:var(--hdr-ink);opacity:.9}
 main{max-width:1000px;margin:-58px auto 0;padding:0 16px 60px;position:relative;z-index:1}
 nav{display:flex;gap:4px;margin-bottom:16px;padding:5px;background:var(--card);border-radius:999px;box-shadow:var(--shadow);width:max-content;max-width:100%;overflow-x:auto}
 nav button{border:0;background:transparent;color:var(--muted);padding:9px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap}
 nav button:hover{color:var(--blue)}
-nav button.on{background:linear-gradient(120deg,var(--brand-blue),var(--brand-green));color:#fff;box-shadow:0 4px 12px rgba(22,85,201,.25)}
+nav button.on{background:var(--active);color:#fff;box-shadow:0 4px 12px rgba(22,85,201,.25)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 input[type=text]{flex:1;min-width:200px;font:inherit;padding:13px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);transition:border-color .15s,box-shadow .15s}
@@ -77,7 +113,7 @@ ul.checks li{background:var(--green-soft);color:var(--green-deep);padding:4px 11
 @media (prefers-color-scheme:dark){ul.checks li{color:var(--green)}}
 ul.checks li:before{content:"✓ ";font-weight:800}
 .finding{border-top:1px solid var(--line);padding:14px 0}
-blockquote{margin:10px 0;padding:12px 16px;border-left:4px solid var(--blue);background:linear-gradient(90deg,var(--blue-soft),transparent 85%);border-radius:0 12px 12px 0;font-size:14.5px}
+blockquote{margin:10px 0;padding:12px 16px;border-left:4px solid var(--quote);background:linear-gradient(90deg,var(--blue-soft),transparent 85%);border-radius:0 12px 12px 0;font-size:14.5px}
 .meta{font-size:13px;color:var(--muted)}a{color:var(--blue);text-underline-offset:2px}
 .warn{background:var(--amberbg);color:var(--amber);border-radius:12px;padding:11px 15px;margin-bottom:12px;font-size:14px}
 .err{background:var(--redbg);color:var(--red);border-radius:12px;padding:11px 15px;margin-bottom:12px}
@@ -101,17 +137,22 @@ footer{max-width:1000px;margin:0 auto;padding:0 16px 40px;color:var(--muted);fon
     <div class="logo">
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <g transform="rotate(-35 22 22)">
-          <rect x="3" y="13" width="38" height="18" rx="9" fill="#fff"/>
+          <rect x="3" y="13" width="38" height="18" rx="9" style="fill:var(--logo-shell)"/>
           <path d="M12 15.5h10v13H12a6.5 6.5 0 0 1 0-13z" fill="#1655c9"/>
           <path d="M22 15.5h10a6.5 6.5 0 0 1 0 13H22z" fill="#0a9b6b"/>
         </g>
-        <circle cx="36" cy="36" r="9.5" fill="#fff"/>
+        <circle cx="36" cy="36" r="9.5" style="fill:var(--logo-shell)"/>
         <circle cx="36" cy="36" r="7.5" fill="#0a9b6b"/>
         <path d="M32.3 36.2l2.6 2.6 4.9-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <div><div class="brand">Drug<span>Mule</span></div><div class="tag">Verified drug interactions from open regulatory data</div></div>
     </div>
     <div class="hdr-right">
+      <div class="faces" role="radiogroup" aria-label="Faceplate"><span>Faceplate</span>
+        <button class="face" data-face="lagoon" role="radio" title="Lagoon: blue to green" aria-label="Lagoon"></button>
+        <button class="face" data-face="clinic" role="radio" title="Clinic: clean white" aria-label="Clinic"></button>
+        <button class="face" data-face="emerald" role="radio" title="Emerald: green and blue" aria-label="Emerald"></button>
+      </div>
       <span class="pill"><i></i><span id="asof">Loading…</span></span>
       <div class="progress hidden" id="prog"><i></i></div><span id="updmsg"></span>
       <button id="updbtn">Update database</button>
@@ -268,6 +309,17 @@ $("#updbtn").onclick=async()=>{await api("/api/update",{method:"POST"});poll()};
 async function poll(){const s=await api("/api/update");$("#updmsg").textContent=s.message||"";
   $("#prog").classList.toggle("hidden",!s.running);$("#prog i").style.width=(s.progress||0)+"%";
   if(s.running)setTimeout(poll,700);else meta();}
+function setFace(f,save){
+  document.documentElement.dataset.face=f;
+  document.querySelectorAll(".face").forEach(b=>{b.classList.toggle("on",b.dataset.face===f);b.setAttribute("aria-checked",b.dataset.face===f)});
+  if(save){try{localStorage.setItem("drugmule.face",f)}catch(e){}
+    fetch("/api/prefs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({face:f})}).catch(()=>{});}
+}
+document.querySelectorAll(".face").forEach(b=>b.onclick=()=>setFace(b.dataset.face,true));
+setFace(document.documentElement.dataset.face,false);
+/* apps whose web view forgets local storage keep the choice on the device */
+api("/api/prefs").then(p=>{let saved=null;try{saved=localStorage.getItem("drugmule.face")}catch(e){}
+  if(p&&p.face&&!saved)setFace(p.face,false)}).catch(()=>{});
 meta();
 </script>
 </body>

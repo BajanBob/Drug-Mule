@@ -76,7 +76,27 @@ def make_handler(app: App):
         def _json(self, obj, status=HTTPStatus.OK):
             self._send(json.dumps(obj, default=str).encode(), "application/json", status)
 
+        def _prefs_file(self):
+            return app.db_path.with_name("prefs.json")
+
         def do_POST(self):
+            if urlparse(self.path).path == "/api/prefs":
+                if self.client_address[0] not in ("127.0.0.1", "::1"):
+                    return self._json({"saved": False})  # shared servers: browser keeps it
+                try:
+                    n = min(int(self.headers.get("Content-Length", 0)), 2048)
+                    incoming = json.loads(self.rfile.read(n) or b"{}")
+                    face = incoming.get("face")
+                    if face not in ("lagoon", "clinic", "emerald"):
+                        return self._json({"error": "unknown faceplate"}, HTTPStatus.BAD_REQUEST)
+                    f = self._prefs_file()
+                    prefs = json.loads(f.read_text()) if f.exists() else {}
+                    prefs["face"] = face
+                    f.parent.mkdir(parents=True, exist_ok=True)
+                    f.write_text(json.dumps(prefs))
+                    return self._json({"saved": True, **prefs})
+                except (ValueError, OSError) as e:
+                    return self._json({"error": type(e).__name__}, HTTPStatus.BAD_REQUEST)
             if urlparse(self.path).path == "/api/update":
                 if self.client_address[0] not in ("127.0.0.1", "::1") and \
                         not getattr(self.server, "allow_remote_update", False):
@@ -94,6 +114,12 @@ def make_handler(app: App):
                 return self._send(page, "text/html; charset=utf-8")
             if url.path == "/api/update":
                 return self._json(app.update_state)
+            if url.path == "/api/prefs":
+                f = self._prefs_file()
+                try:
+                    return self._json(json.loads(f.read_text()) if f.exists() else {})
+                except (ValueError, OSError):
+                    return self._json({})
             if url.path == "/api/live":
                 return self._json(verify.live_label_check(one("set_id"), one("quote")))
             conn = app.conn
