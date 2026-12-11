@@ -279,3 +279,25 @@ def test_faceplate_preference_saved_on_device(built, tmp_path):
     page = urllib.request.urlopen(base + "/").read().decode()
     assert all(f'data-face="{f}"' in page for f in ("lagoon", "clinic", "emerald"))
     httpd.shutdown()
+
+
+def test_desktop_falls_back_to_browser_when_window_fails(monkeypatch):
+    import sys as _sys
+    import types
+    from drugmule import desktop
+    opened, messages = [], []
+    fake = types.ModuleType("webview")
+    fake.create_window = lambda *a, **k: None
+
+    def boom():
+        raise RuntimeError("Failed to resolve Python.Runtime.Loader.Initialize")
+    fake.start = boom
+    monkeypatch.setitem(_sys.modules, "webview", fake)
+    monkeypatch.setattr(desktop, "start_background", lambda *a, **k: ("http://127.0.0.1:1/", None))
+    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+    monkeypatch.setattr(desktop, "_message", lambda t, *a: messages.append(t))
+    monkeypatch.setattr(desktop.os, "name", "nt")  # take the Windows path (no wait loop)
+    monkeypatch.setattr(desktop, "unblock_own_files", lambda *a: 0)
+    desktop.main()
+    assert opened == ["http://127.0.0.1:1/"]
+    assert "Runtime" in messages[0]

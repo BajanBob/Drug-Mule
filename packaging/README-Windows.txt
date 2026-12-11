@@ -18,6 +18,12 @@ First run
   (stored in %USERPROFILE%\.drugmule). After that DrugMule works offline.
   Press Update once a week to get the newest data.
 
+If the desktop app shows an error about "Python.Runtime" or does not open:
+  Windows has blocked files that came from the internet. Delete the extracted
+  folder, right-click the zip > Properties > tick "Unblock" > OK, and extract
+  again. (DrugMule Desktop also tries to fix this itself, and if its window
+  still cannot open it opens in your web browser instead.)
+
 Windows SmartScreen may warn that the app is from an unknown publisher,
 because the executable is not code-signed yet. Choose "More info" and then
 "Run anyway".
