@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrugMule</title>
+<style>
+:root{--ink:#14213d;--muted:#5b6478;--line:#dfe3ea;--bg:#f6f7f9;--card:#fff;--accent:#0f766e;
+--red:#b42318;--redbg:#fef3f2;--amber:#b54708;--amberbg:#fffaeb;--blue:#175cd3;--bluebg:#eff8ff;
+--green:#067647;--greenbg:#ecfdf3;--grey:#475467;--greybg:#f2f4f7}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e9ef;--muted:#9aa3b5;--line:#2c3342;--bg:#11151c;--card:#181d27;
+--redbg:#3b1414;--amberbg:#3a2a10;--bluebg:#102542;--greenbg:#0f2e20;--greybg:#232a36;--red:#ff8a80;--amber:#ffb86b;--blue:#8ab4ff;--green:#6ee7a8;--grey:#c2c8d4}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.3px}.brand span{color:var(--accent)}
+.asof{color:var(--muted);font-size:13px}
+main{max-width:980px;margin:0 auto;padding:18px 16px 60px}
+nav{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit}
+nav button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text]{flex:1;min-width:200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button.go{background:var(--accent);color:#fff;border:0;padding:10px 18px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--greybg);border-radius:999px;padding:4px 10px;font-size:14px}
+.chip b{cursor:pointer;margin-left:6px;color:var(--muted)}
+.sugg{position:relative}.sugg ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);max-height:280px;overflow:auto}
+.sugg li{padding:6px 10px;cursor:pointer;border-radius:6px}.sugg li:hover,.sugg li.sel{background:var(--greybg)}
+.sugg small{color:var(--muted)}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;padding:3px 9px;border-radius:6px;text-transform:uppercase}
+.s-contraindicated,.s-avoid{background:var(--redbg);color:var(--red)}.s-adjust{background:var(--amberbg);color:var(--amber)}
+.s-monitor{background:var(--bluebg);color:var(--blue)}.s-mentioned,.s-none{background:var(--greybg);color:var(--grey)}
+.v{font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px}
+.v-cross-referenced{background:var(--greenbg);color:var(--green)}.v-single-source{background:var(--amberbg);color:var(--amber)}
+.v-inferred,.v-unconfirmed{background:var(--bluebg);color:var(--blue)}.v-none-found{background:var(--greybg);color:var(--grey)}
+h3{margin:0;font-size:17px}.pairhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.summary{color:var(--muted);margin:4px 0 10px}
+ul.checks{list-style:none;padding:0;margin:6px 0 12px}ul.checks li:before{content:"✓ ";color:var(--green);font-weight:700}
+.finding{border-top:1px solid var(--line);padding:12px 0}
+blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0}
+.meta{font-size:13px;color:var(--muted)}a{color:var(--blue)}
+.warn{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.err{background:var(--redbg);color:var(--red);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.ticks{font-size:12px;color:var(--muted)}.ticks span{margin-right:10px}
+.ok{color:var(--green)}.bad{color:var(--red)}
+details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+footer{max-width:980px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+.hidden{display:none}.progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;width:160px}.progress i{display:block;height:100%;background:var(--accent);width:0}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">Drug<span>Mule</span></div><div class="asof" id="asof">Loading…</div></div>
+  <div class="row"><div class="progress hidden" id="prog"><i></i></div><span class="asof" id="updmsg"></span>
+    <button class="ghost" id="updbtn">Update database</button></div>
+</header>
+<main>
+  <div id="warnings"></div>
+  <nav>
+    <button data-tab="check" class="on">Check interactions</button>
+    <button data-tab="drug">Drug lookup</button>
+    <button data-tab="search">Search all text</button>
+    <button data-tab="sources">Sources and verification</button>
+  </nav>
+
+  <section id="tab-check">
+    <div class="card">
+      <div class="row sugg"><input type="text" id="drugin" placeholder="Add a medicine: generic, brand, UK or US name (e.g. paracetamol, Zocor)" autocomplete="off">
+        <button class="go" id="checkbtn">Check</button><ul id="sl" class="hidden"></ul></div>
+      <div class="chips" id="chips"></div>
+      <div class="meta" style="margin-top:8px">Add two or more medicines. Every pair is checked, and each finding is verified against its source before it is shown.</div>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section id="tab-drug" class="hidden">
+    <div class="card"><div class="row sugg"><input type="text" id="drugq" placeholder="One medicine" autocomplete="off"><button class="go" id="drugbtn">Look up</button><ul id="sl2" class="hidden"></ul></div></div>
+    <div id="drugout"></div>
+  </section>
+
+  <section id="tab-search" class="hidden">
+    <div class="card"><div class="row"><input type="text" id="ftq" placeholder="Words to find in labels, safety notices and literature, e.g. serotonin syndrome"><button class="go" id="ftbtn">Search</button></div></div>
+    <div id="ftout"></div>
+  </section>
+
+  <section id="tab-sources" class="hidden"><div id="srcout"></div></section>
+</main>
+<footer id="disc">DrugMule is a quick reference built from public regulatory data by exact text matching. It is not a complete interaction database and does not replace professional judgement or a full reference such as Stockley's, the BNF or local product labelling. Finding nothing does not mean a combination is safe.</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=async(p,opt)=>{const r=await fetch(p,opt);return r.json()};
+const SIG={contraindicated:"Contraindicated",avoid:"Avoid",adjust:"Adjust dose",monitor:"Monitor",mentioned:"Mentioned"};
+const VER={"cross-referenced":"Verified · cross-referenced","single-source":"Verified · single source",
+ "inferred":"Inferred · check it","unconfirmed":"Unconfirmed","none-found":"Nothing found"};
+let drugs=[];
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="tab-"+b.dataset.tab));
+  if(b.dataset.tab==="sources")loadSources();});
+
+function autocomplete(input,list,onPick){
+  let items=[],sel=-1,t;
+  input.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(async()=>{
+    const q=input.value.trim(); if(q.length<2){list.classList.add("hidden");return}
+    items=await api("/api/suggest?q="+encodeURIComponent(q)); sel=-1;
+    list.innerHTML=items.map((s,i)=>`<li data-i="${i}">${esc(s.label)} ${s.label!==s.name?`<small>→ ${esc(s.name)} (${esc(s.kind)})</small>`:""}</li>`).join("");
+    list.classList.toggle("hidden",!items.length);
+    list.querySelectorAll("li").forEach(li=>li.onmousedown=e=>{e.preventDefault();onPick(items[li.dataset.i].label);list.classList.add("hidden")});
+  },150)});
+  input.addEventListener("keydown",e=>{
+    const lis=list.querySelectorAll("li");
+    if(e.key==="ArrowDown"&&lis.length){sel=Math.min(sel+1,lis.length-1);e.preventDefault()}
+    else if(e.key==="ArrowUp"&&lis.length){sel=Math.max(sel-1,0);e.preventDefault()}
+    else if(e.key==="Enter"){e.preventDefault();const v=sel>=0&&items[sel]?items[sel].label:input.value.trim();if(v)onPick(v);list.classList.add("hidden");return}
+    lis.forEach((li,i)=>li.classList.toggle("sel",i===sel));});
+  input.addEventListener("blur",()=>setTimeout(()=>list.classList.add("hidden"),150));
+}
+function renderChips(){$("#chips").innerHTML=drugs.map((d,i)=>`<span class="chip">${esc(d)}<b data-i="${i}" title="Remove">×</b></span>`).join("");
+  $("#chips").querySelectorAll("b").forEach(b=>b.onclick=()=>{drugs.splice(+b.dataset.i,1);renderChips()});}
+autocomplete($("#drugin"),$("#sl"),v=>{if(!drugs.includes(v))drugs.push(v);$("#drugin").value="";renderChips()});
+autocomplete($("#drugq"),$("#sl2"),v=>{$("#drugq").value=v;lookup()});
+
+$("#checkbtn").onclick=async()=>{
+  const pending=$("#drugin").value.trim(); if(pending&&!drugs.includes(pending)){drugs.push(pending);$("#drugin").value="";renderChips()}
+  if(drugs.length<2){$("#results").innerHTML=`<div class="warn">Add at least two medicines.</div>`;return}
+  $("#results").innerHTML=`<div class="card meta">Checking and verifying…</div>`;
+  const r=await api("/api/check?"+drugs.map(d=>"d="+encodeURIComponent(d)).join("&"));
+  if(r.db===false){$("#results").innerHTML=`<div class="warn">${esc(r.message)}</div>`;return}
+  let h="";
+  r.unrecognised.forEach(u=>h+=`<div class="err">“${esc(u.input)}” was not recognised and was <b>not checked</b>.${u.candidates.length?" Did you mean: "+u.candidates.map(esc).join(", ")+"?":""}</div>`);
+  const mapped=r.resolved.filter(x=>x.known&&x.via!=="exact");
+  if(mapped.length)h+=`<div class="card meta">Names matched: ${mapped.map(m=>`${esc(m.input)} → <b>${esc(m.name)}</b> (${esc(m.via)})`).join("; ")}. Check these are the medicines you meant.</div>`;
+  r.warnings.forEach(w=>h+=`<div class="warn">${esc(w)}</div>`);
+  r.pairs.forEach(p=>h+=pairCard(p));
+  $("#results").innerHTML=h||`<div class="card">Nothing to show.</div>`;
+  document.querySelectorAll("button[data-live]").forEach(b=>b.onclick=()=>live(b));
+};
+function pairCard(p){
+  const s=p.signal||"none";
+  let h=`<div class="card"><div class="pairhead"><h3>${esc(p.pair[0])} + ${esc(p.pair[1])}</h3>
+   <span class="badge s-${s}">${esc(SIG[p.signal]||"Nothing found")}</span>${p.verification!=="none-found"?`<span class="v v-${p.verification}">${esc(VER[p.verification])}</span>`:""}</div>
+   <div class="summary">${esc(p.summary)}</div>`;
+  if(p.corroboration.independent.length)h+=`<div class="meta">Cross-references:</div><ul class="checks">${p.corroboration.independent.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  p.findings.forEach(f=>{const lab=f.labels[0]||{};
+    h+=`<div class="finding"><div class="row"><span class="badge s-${f.signal}">${esc(SIG[f.signal])}</span><span class="v v-${f.level}">${esc(VER[f.level])}</span>
+      <span class="meta">${f.type==="mechanism"?"Mechanism":"Label"}: <b>${esc(f.subject)}</b>, ${esc(f.section.replace(/_/g," "))}</span></div>
+      <blockquote>${esc(f.quote)}</blockquote>
+      ${f.mechanism?`<div class="meta">${esc(f.mechanism)} <a href="${esc(f.table_url)}" target="_blank" rel="noopener">FDA table</a></div>`:""}
+      <div class="ticks"><span class="${f.checks.quote_in_source?"ok":"bad"}">● quote found in source${f.quote_checked!=="now"?" (checked "+esc(f.quote_checked)+")":""}</span><span class="${f.checks.names_in_quote?"ok":"bad"}">● names present</span><span class="${f.checks.label_belongs_to_drug?"ok":"bad"}">● label matches drug</span></div>
+      <div class="meta">Source: <a href="${esc(lab.url)}" target="_blank" rel="noopener">${esc(lab.title||"FDA label")}</a> · ${esc(lab.manufacturer||"")} · label date ${esc(fmtDate(lab.effective_date))}${f.labels.length>1?` · and ${f.labels.length-1} more label(s)`:""}
+       <button class="ghost" data-live="${esc(lab.set_id)}" data-quote="${esc(f.quote)}">Re-check against today's FDA label</button> <span></span></div>
+      ${f.warnings.map(w=>`<div class="warn" style="margin-top:6px">${esc(w)}</div>`).join("")}</div>`});
+  if(p.notices.length)h+=`<div class="finding"><b>Regulator safety notices naming both</b>${p.notices.map(n=>`<div class="meta">${esc(n.source)} · ${esc(n.published)} · <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a></div>`).join("")}</div>`;
+  if(p.literature.length)h+=`<div class="finding"><b>Publications naming both</b>${p.literature.map(l=>`<div class="meta">${esc(l.pubdate)} · <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a> <i>${esc(l.journal)}</i></div>`).join("")}</div>`;
+  const eu=Object.entries(p.eu_product_information).filter(([k,v])=>v.length);
+  if(eu.length)h+=`<div class="finding meta">Cross-check the EU product information (SmPC section 4.5): ${eu.map(([k,v])=>v.map(e=>`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)} (${esc(k)})</a>`).join(", ")).join(" · ")}</div>`;
+  if(p.rejected.length)h+=`<details><summary>${p.rejected.length} candidate finding(s) failed verification and are not counted</summary>${p.rejected.map(f=>`<div class="meta">“${esc(f.quote)}”: ${esc(f.failures.join("; "))}</div>`).join("")}</details>`;
+  return h+"</div>";
+}
+const fmtDate=d=>d&&d.length===8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`:(d||"");
+async function live(b){const out=b.nextElementSibling;out.textContent=" checking…";
+  const r=await api(`/api/live?set_id=${encodeURIComponent(b.dataset.live)}&quote=${encodeURIComponent(b.dataset.quote)}`);
+  out.className=r.ok===true?"ok":r.ok===false?"bad":"meta";out.textContent=" "+r.detail+(r.effective_time?` (label date ${fmtDate(r.effective_time)})`:"");}
+
+async function lookup(){const q=$("#drugq").value.trim();if(!q)return;
+  const r=await api("/api/drug?name="+encodeURIComponent(q));
+  if(r.db===false)return $("#drugout").innerHTML=`<div class="warn">${esc(r.message)}</div>`;
+  if(!r.resolved.known)return $("#drugout").innerHTML=`<div class="err">Not recognised.${r.resolved.candidates.length?" Did you mean: "+r.resolved.candidates.map(esc).join(", ")+"?":""}</div>`;
+  let h=`<div class="card"><h3>${esc(r.name)}</h3>${r.resolved.via!=="exact"?`<div class="meta">Matched “${esc(r.resolved.input)}” by ${esc(r.resolved.via)}</div>`:""}`;
+  if(r.cyp.length)h+=`<p class="meta">FDA enzyme/transporter roles: ${r.cyp.map(c=>`${esc(c.strength)} ${esc(c.enzyme)} ${esc(c.role)}`).join(", ")}</p>`;
+  h+=`<p><b>Named in label interaction text with ${r.interacts_with.length} medicine(s)</b>. Select them to check:</p><div class="chips">${r.interacts_with.map(i=>`<span class="chip"><span class="badge s-${["contraindicated","avoid","adjust","monitor","mentioned"][i.rank]}">${esc(["contraindicated","avoid","adjust","monitor","mentioned"][i.rank])}</span> <a href="#" data-pair="${esc(i.name)}">${esc(i.name)}</a></span>`).join("")}</div>`;
+  h+=`<h4>FDA labels</h4><table>${r.labels.map(l=>`<tr><td><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a></td><td>${esc(l.manufacturer)}</td><td>${esc(fmtDate(l.effective_date))}</td></tr>`).join("")}</table>`;
+  if(r.ema.length)h+=`<h4>EU (EMA)</h4>${r.ema.map(e=>`<div class="meta"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a> · ${esc(e.status)} · ATC ${esc(e.atc)}</div>`).join("")}`;
+  if(r.notices.length)h+=`<h4>Safety notices</h4>${r.notices.map(n=>`<div class="meta">${esc(n.source)} · ${esc(n.published)} · <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a></div>`).join("")}`;
+  if(r.literature.length)h+=`<h4>Recent literature</h4>${r.literature.map(l=>`<div class="meta">${esc(l.pubdate)} · <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a></div>`).join("")}`;
+  $("#drugout").innerHTML=h+"</div>";
+  document.querySelectorAll("a[data-pair]").forEach(a=>a.onclick=e=>{e.preventDefault();drugs=[r.name,a.dataset.pair];renderChips();document.querySelector('nav button[data-tab=check]').click();$("#checkbtn").click()});}
+$("#drugbtn").onclick=lookup;
+
+$("#ftbtn").onclick=async()=>{const r=await api("/api/search?q="+encodeURIComponent($("#ftq").value));
+  if(r.db===false)return $("#ftout").innerHTML=`<div class="warn">${esc(r.message)}</div>`;
+  $("#ftout").innerHTML=`<div class="card">${r.length?r.map(x=>`<div class="finding"><span class="badge s-mentioned">${esc(x.kind)}</span> <b>${esc(x.title)}</b><div class="meta">${esc(x.snip).replace(/\[/g,"<mark>").replace(/\]/g,"</mark>")}</div></div>`).join(""):"No matches."}</div>`;};
+$("#ftq").addEventListener("keydown",e=>{if(e.key==="Enter")$("#ftbtn").click()});
+
+async function loadSources(){const r=await api("/api/meta");
+  if(!r.db)return $("#srcout").innerHTML=`<div class="warn">${esc(r.message)}</div>`;
+  $("#srcout").innerHTML=`<div class="card"><h3>How every result is verified</h3><ol>
+   <li><b>Evidence.</b> The quoted sentence is re-read from the stored source text, and both medicines must actually appear in it.</li>
+   <li><b>Provenance.</b> The label must belong to the medicine it is filed under.</li>
+   <li><b>Cross-reference.</b> DrugMule counts independent support: the other drug's label, other manufacturers, the FDA enzyme table, MHRA notices and PubMed.</li>
+   <li><b>Freshness.</b> Old labels, and sources that failed to update this week, are flagged.</li></ol>
+   <p class="meta">Anything that fails step 1 or 2 is removed. The matching is done by exact text rules, not an AI model, so the same input always gives the same result. Use “Re-check against today's FDA label” to confirm a finding online.</p></div>
+   <div class="card"><h3>Sources</h3><table><tr><th>Source</th><th>Status</th><th>Records</th><th>Data as of</th><th>Licence</th></tr>${r.sources.map(s=>`<tr><td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><div class="meta">${esc(s.publisher)}</div></td><td>${esc(s.status)}${s.error?`<div class="meta">${esc(s.error)}</div>`:""}</td><td>${esc(s.records)}</td><td>${esc(s.data_as_of)}</td><td class="meta">${esc(s.licence)}</td></tr>`).join("")}</table>
+   <p class="meta">Database built ${esc(r.meta.built_at)} · app ${esc(r.version)}${r.meta.edition?` · ${esc(r.meta.edition)} edition`:""}</p></div>`;}
+
+async function meta(){const r=await api("/api/meta");
+  $("#asof").textContent=r.db?`Data built ${r.meta.built_at.slice(0,10)} · refreshed weekly`:"No database yet: press Update database";
+  $("#warnings").innerHTML=(r.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join("");}
+$("#updbtn").onclick=async()=>{await api("/api/update",{method:"POST"});poll()};
+async function poll(){const s=await api("/api/update");$("#updmsg").textContent=s.message||"";
+  $("#prog").classList.toggle("hidden",!s.running);$("#prog i").style.width=(s.progress||0)+"%";
+  if(s.running)setTimeout(poll,700);else meta();}
+meta();
+</script>
+</body>
+</html>

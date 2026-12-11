@@ -1,0 +1,9 @@
+[
+  {"title": "Clarithromycin: interaction with statins and risk of rhabdomyolysis",
+   "description": "Do not co-prescribe clarithromycin with simvastatin; temporarily suspend the statin during the course.",
+   "link": "/drug-safety-update/clarithromycin-statins", "public_timestamp": "2026-10-14T10:00:00Z",
+   "kind": "drug_safety_update", "body": "Reports of rhabdomyolysis in patients taking simvastatin with clarithromycin."},
+  {"title": "Paracetamol: dosing reminder", "description": "Reminder on maximum daily doses of paracetamol.",
+   "link": "/drug-safety-update/paracetamol-dosing", "public_timestamp": "2025-03-01T10:00:00Z",
+   "kind": "drug_safety_update", "body": ""}
+]

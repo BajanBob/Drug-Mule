@@ -1,0 +1,107 @@
+name: Build apps (Windows executable, Windows desktop, Android APK)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install . pyinstaller pywebview certifi pytest
+      - name: Tests
+        run: pytest -q
+      - name: Windows executable (single DrugMule.exe, opens in the browser, also a CLI)
+        run: >
+          pyinstaller --noconfirm --onefile --name DrugMule
+          --add-data "drugmule/static;drugmule/static"
+          --collect-data certifi --paths . --exclude-module pandas --exclude-module numpy --exclude-module lxml --exclude-module requests --exclude-module pkg_resources --exclude-module setuptools
+          packaging/drugmule_cli.py
+      - name: Windows desktop app (own window, Edge WebView2)
+        run: >
+          pyinstaller --noconfirm --onedir --windowed --name "DrugMule Desktop"
+          --add-data "drugmule/static;drugmule/static"
+          --collect-data certifi --collect-all webview --paths . --exclude-module pandas --exclude-module numpy --exclude-module lxml --exclude-module requests --exclude-module pkg_resources --exclude-module setuptools
+          packaging/drugmule_desktop.py
+      - name: Smoke test the executable
+        shell: pwsh
+        run: |
+          .\dist\DrugMule.exe --help
+          $p = Start-Process .\dist\DrugMule.exe -ArgumentList "--db","$env:RUNNER_TEMP\none.db","serve","--no-browser","--port","8799" -PassThru
+          Start-Sleep 5
+          $r = Invoke-WebRequest http://127.0.0.1:8799/ -UseBasicParsing
+          if ($r.Content -notmatch "DrugMule") { throw "web page not served" }
+          Stop-Process $p.Id
+      - name: Zip
+        shell: pwsh
+        run: |
+          Copy-Item packaging/README-Windows.txt dist/
+          Compress-Archive -Path dist/DrugMule.exe, dist/README-Windows.txt -DestinationPath DrugMule-Windows-Executable.zip
+          Copy-Item packaging/README-Windows.txt "dist/DrugMule Desktop/"
+          Compress-Archive -Path "dist/DrugMule Desktop" -DestinationPath DrugMule-Windows-Desktop.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: "*.zip"
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Briefcase
+        run: pip install briefcase
+      - name: Create Android project
+        run: briefcase create android --no-input
+      - name: Allow the app's own local server (127.0.0.1) in the web view
+        run: |
+          MANIFEST=$(find build -path "*src/main/AndroidManifest.xml" | head -1)
+          echo "Patching $MANIFEST"
+          grep -q usesCleartextTraffic "$MANIFEST" || \
+            sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
+          grep -q 'android.permission.INTERNET' "$MANIFEST" || \
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <application#' "$MANIFEST"
+          grep -n -E "usesCleartextTraffic|INTERNET" "$MANIFEST"
+      - name: Build APK
+        run: briefcase build android --no-input
+      - name: Zip
+        run: |
+          APK=$(find build -name "*.apk" | head -1)
+          mkdir apk && cp "$APK" apk/DrugMule.apk && cp packaging/README-Android.txt apk/
+          (cd apk && zip -r ../DrugMule-Android-APK.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: "*.zip"
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Publish release with the three zips
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v0.1.0-build.${GITHUB_RUN_NUMBER}"; fi
+          gh release create "$TAG" out/*/*.zip --title "DrugMule $TAG" --latest \
+            --notes "Downloads: Windows executable, Windows desktop app and Android APK. Each app downloads this week's verified database on first use (Update database), then works offline."

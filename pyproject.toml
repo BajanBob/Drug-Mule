@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drugmule"
+version = "0.1.0"
+description = "Searchable, weekly-updated, verified drug-interaction index built from open FDA, MHRA, EMA, NHS and PubMed data"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []  # the app itself uses only the Python standard library
+
+[project.optional-dependencies]
+build = ["requests>=2.31", "pandas>=2.0", "lxml>=5.0", "html5lib>=1.1"]
+desktop = ["pywebview>=5.0", "certifi"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+drugmule = "drugmule.cli:main"
+
+[tool.setuptools]
+packages = ["drugmule", "drugmule.sources"]
+
+[tool.setuptools.package-data]
+drugmule = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# ---------------------------------------------------------------------------
+# Android app (BeeWare Briefcase). Built by .github/workflows/apps.yml
+[tool.briefcase]
+project_name = "DrugMule"
+bundle = "com.kyn"
+version = "0.1.0"
+url = "https://github.com/BajanBob/Drug-Mule"
+author = "KYN"
+author_email = "apps@example.com"
+
+[tool.briefcase.app.drugmuleapp]
+formal_name = "DrugMule"
+description = "Verified drug-interaction checker from open regulatory data"
+sources = ["mobile/drugmuleapp", "drugmule"]
+requires = ["certifi"]
+
+[tool.briefcase.app.drugmuleapp.android]
+requires = ["toga-android"]

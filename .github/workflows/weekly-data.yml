@@ -1,0 +1,60 @@
+name: Weekly database build
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"   # every Monday 04:23 UTC (openFDA refreshes labels weekly)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}     # optional, faster PubMed
+      TRUD_API_KEY: ${{ secrets.TRUD_API_KEY }}     # optional, adds NHS dm+d names
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install ".[build,dev]"
+      - name: Unit tests
+        run: pytest -q
+      - name: Fetch last week's database (used if a source is down)
+        run: |
+          mkdir -p work
+          if gh release download data-latest -p drugmule.db.gz -D work; then
+            gunzip work/drugmule.db.gz && mv work/drugmule.db work/previous.db
+          else
+            echo "No previous database (first build)."
+          fi
+      - name: Build from FDA, MHRA, EMA, NHS and PubMed
+        run: |
+          PREV=""; [ -f work/previous.db ] && PREV="--previous work/previous.db"
+          python -m drugmule build --out work/drugmule.db --raw work/raw $PREV --release-dir release
+      - name: Verification gate (known interactions must be found and verified)
+        run: |
+          python -m drugmule --db work/drugmule.db sources
+          python -m drugmule --db work/drugmule.db selftest
+      - name: Publish dated release and move data-latest
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          NOTES="Weekly DrugMule database built $(date -u +%FT%TZ). See manifest.json for each source's status and data date."
+          gh release delete "data-$DATE" --cleanup-tag -y 2>/dev/null || true
+          gh release create "data-$DATE" release/* --title "Database $DATE" --notes "$NOTES" --latest=false
+          gh release delete data-latest --cleanup-tag -y 2>/dev/null || true
+          gh release create data-latest release/* --title "Database (latest)" --notes "$NOTES" --latest=false
+      - name: Keep the last 8 weekly databases
+        run: |
+          gh release list --limit 200 --json tagName -q '.[].tagName' \
+            | grep -E '^data-[0-9]{4}-' | sort -r | tail -n +9 \
+            | xargs -r -I{} gh release delete {} --cleanup-tag -y

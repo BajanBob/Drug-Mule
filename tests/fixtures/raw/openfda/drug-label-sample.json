@@ -1,0 +1,70 @@
+{
+  "meta": {"last_updated": "2026-12-08"},
+  "results": [
+    {
+      "set_id": "wfn-0001", "version": "12", "effective_time": "20250310",
+      "openfda": {"brand_name": ["Coumadin"], "generic_name": ["WARFARIN SODIUM"],
+                  "substance_name": ["WARFARIN SODIUM"], "manufacturer_name": ["Alpha Pharma"],
+                  "product_type": ["HUMAN PRESCRIPTION DRUG"], "route": ["ORAL"]},
+      "boxed_warning": ["WARNING: BLEEDING RISK. Warfarin sodium can cause major or fatal bleeding."],
+      "drug_interactions": ["7.1 General Information. Drugs may interact with warfarin through pharmacodynamic or pharmacokinetic mechanisms. 7.2 CYP450 Interactions. Inhibitors of CYP2C9 such as fluconazole and amiodarone increase warfarin exposure; monitor INR closely. Clarithromycin may increase the INR; monitor INR when starting or stopping clarithromycin. 7.3 Drugs that Increase Bleeding Risk. Aspirin and nonsteroidal anti-inflammatory drugs such as ibuprofen increase bleeding risk. Avoid concomitant use where possible."]
+    },
+    {
+      "set_id": "wfn-0001", "version": "9", "effective_time": "20190101",
+      "openfda": {"brand_name": ["Coumadin"], "generic_name": ["WARFARIN SODIUM"],
+                  "substance_name": ["WARFARIN SODIUM"], "manufacturer_name": ["Alpha Pharma"]},
+      "drug_interactions": ["OLD VERSION. Ketoconazole interacts with warfarin."]
+    },
+    {
+      "set_id": "wfn-0002", "version": "3", "effective_time": "20240611",
+      "openfda": {"brand_name": ["Warfarin Sodium"], "generic_name": ["WARFARIN SODIUM"],
+                  "substance_name": ["WARFARIN SODIUM"], "manufacturer_name": ["Beta Generics"],
+                  "product_type": ["HUMAN PRESCRIPTION DRUG"], "route": ["ORAL"]},
+      "drug_interactions": ["7.1 General Information. Drugs may interact with warfarin through pharmacodynamic or pharmacokinetic mechanisms. 7.2 CYP450 Interactions. Inhibitors of CYP2C9 such as fluconazole and amiodarone increase warfarin exposure; monitor INR closely. Clarithromycin may increase the INR; monitor INR when starting or stopping clarithromycin. 7.3 Drugs that Increase Bleeding Risk. Aspirin and nonsteroidal anti-inflammatory drugs such as ibuprofen increase bleeding risk. Avoid concomitant use where possible."]
+    },
+    {
+      "set_id": "smv-0001", "version": "20", "effective_time": "20250901",
+      "openfda": {"brand_name": ["Zocor"], "generic_name": ["SIMVASTATIN"],
+                  "substance_name": ["SIMVASTATIN"], "manufacturer_name": ["Gamma Labs"],
+                  "product_type": ["HUMAN PRESCRIPTION DRUG"], "route": ["ORAL"]},
+      "contraindications": ["Concomitant administration of strong CYP3A4 inhibitors is contraindicated."],
+      "drug_interactions": ["7.1 Strong CYP3A4 Inhibitors. Concomitant use of simvastatin with itraconazole, ketoconazole, posaconazole, voriconazole, clarithromycin or cobicistat-containing products is contraindicated. 7.2 Amlodipine. Do not exceed 20 mg simvastatin daily with amlodipine. 7.3 Grapefruit juice. Avoid large quantities of grapefruit juice."]
+    },
+    {
+      "set_id": "clr-0001", "version": "15", "effective_time": "20240120",
+      "openfda": {"brand_name": ["Biaxin"], "generic_name": ["CLARITHROMYCIN"],
+                  "substance_name": ["CLARITHROMYCIN"], "manufacturer_name": ["Delta Pharma"],
+                  "product_type": ["HUMAN PRESCRIPTION DRUG"], "route": ["ORAL"]},
+      "contraindications": ["Concomitant administration of clarithromycin with lovastatin or simvastatin is contraindicated due to the risk of rhabdomyolysis. Clarithromycin and colchicine must not be used together in patients with renal or hepatic impairment."],
+      "drug_interactions": ["Oral anticoagulants: there is a risk of serious hemorrhage when clarithromycin is co-administered with warfarin. Monitor INR and prothrombin times frequently."]
+    },
+    {
+      "set_id": "aml-0001", "version": "4", "effective_time": "20230505",
+      "openfda": {"brand_name": ["Norvasc"], "generic_name": ["AMLODIPINE BESYLATE"],
+                  "substance_name": ["AMLODIPINE BESYLATE"], "manufacturer_name": ["Epsilon"],
+                  "product_type": ["HUMAN PRESCRIPTION DRUG"], "route": ["ORAL"]},
+      "drug_interactions": ["7.1 Simvastatin. Co-administration of simvastatin with amlodipine increases systemic exposure of simvastatin. Limit the dose of simvastatin in patients on amlodipine to 20 mg daily. 7.2 CYP3A Inhibitors. Moderate and strong CYP3A inhibitors may increase amlodipine exposure; monitor for hypotension and edema."]
+    },
+    {
+      "set_id": "dil-0001", "version": "2", "effective_time": "20220202",
+      "openfda": {"brand_name": ["Cardizem"], "generic_name": ["DILTIAZEM HYDROCHLORIDE"],
+                  "substance_name": ["DILTIAZEM HYDROCHLORIDE"], "manufacturer_name": ["Zeta"],
+                  "product_type": ["HUMAN PRESCRIPTION DRUG"], "route": ["ORAL"]},
+      "drug_interactions": ["Diltiazem is a substrate and inhibitor of CYP3A4."]
+    },
+    {
+      "set_id": "ibu-0001", "version": "1", "effective_time": "20240101",
+      "openfda": {"brand_name": ["Advil"], "generic_name": ["IBUPROFEN"],
+                  "substance_name": ["IBUPROFEN"], "manufacturer_name": ["Eta OTC"],
+                  "product_type": ["HUMAN OTC DRUG"], "route": ["ORAL"]},
+      "warnings": ["Ask a doctor or pharmacist before use if you are taking a prescription blood thinner (anticoagulant) or steroid drug."]
+    },
+    {
+      "set_id": "acm-0001", "version": "2", "effective_time": "20240301",
+      "openfda": {"brand_name": ["Tylenol"], "generic_name": ["ACETAMINOPHEN"],
+                  "substance_name": ["ACETAMINOPHEN"], "manufacturer_name": ["Theta OTC"],
+                  "product_type": ["HUMAN OTC DRUG"], "route": ["ORAL"]},
+      "warnings": ["Ask a doctor or pharmacist before use if you are taking the blood thinning drug warfarin."]
+    }
+  ]
+}

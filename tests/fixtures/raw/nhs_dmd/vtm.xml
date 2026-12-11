@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VIRTUAL_THERAPEUTIC_MOIETIES>
+  <VTM><VTMID>90332006</VTMID><NM>Paracetamol</NM></VTM>
+  <VTM><VTMID>109087004</VTMID><NM>Ciclosporin</NM></VTM>
+  <VTM><VTMID>48603004</VTMID><NM>Warfarin</NM></VTM>
+  <VTM><VTMID>1</VTMID><INVALID>1</INVALID><NM>Withdrawn thing</NM></VTM>
+</VIRTUAL_THERAPEUTIC_MOIETIES>
