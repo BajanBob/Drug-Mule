@@ -102,6 +102,6 @@ jobs:
       - name: Publish release with the three zips
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v0.1.0-build.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="v$(grep -m1 "^version" pyproject.toml | cut -d\" -f2)-build.${GITHUB_RUN_NUMBER}"; fi
           gh release create "$TAG" out/*/*.zip --title "DrugMule $TAG" --latest \
             --notes "Downloads: Windows executable, Windows desktop app and Android APK. Each app downloads this week's verified database on first use (Update database), then works offline."
