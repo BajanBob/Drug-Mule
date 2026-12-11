@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install . pyinstaller pywebview certifi pytest
+        run: pip install ".[build,dev]" pyinstaller pywebview certifi
       - name: Tests
         run: pytest -q
       - name: Windows executable (single DrugMule.exe, opens in the browser, also a CLI)

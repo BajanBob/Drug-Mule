@@ -34,8 +34,9 @@ project_name = "DrugMule"
 bundle = "com.kyn"
 version = "0.1.0"
 url = "https://github.com/BajanBob/Drug-Mule"
-author = "KYN"
-author_email = "apps@example.com"
+authors = [{name = "KYN"}]
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE"]
 
 [tool.briefcase.app.drugmuleapp]
 formal_name = "DrugMule"
