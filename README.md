@@ -10,7 +10,7 @@ albuterol, ciclosporin and cyclosporine) and brand names.
 
 ## Downloads
 
-Each [release](../../releases) carries three zips:
+The three zips are in the [`downloads`](downloads) folder of this repository, and on each [release](../../releases):
 
 | Zip | What it is |
 | --- | --- |
